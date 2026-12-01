@@ -1,0 +1,51 @@
+# Cloudflare Pages deployment — every push to master.
+#
+# Build the SPA and hand it to Cloudflare Pages; the /api/* Pages Function
+# (functions/api/[[path]].ts) proxies to the Django API origin configured in
+# the API_ORIGIN Pages secret.
+#
+# Required repository secrets (Settings → Secrets → Actions):
+#   CLOUDFLARE_API_TOKEN   — token with Account / Cloudflare Pages: Edit
+#   CLOUDFLARE_ACCOUNT_ID  — 223d7247cc072a4eb591e88c257489de
+name: deploy-pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Type check
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy frontend/dist --project-name=garinkood --branch=master --commit-dirty=true

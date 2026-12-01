@@ -1,0 +1,6 @@
+# Cloudflare Pages project for the GarinKood SPA.
+name = "garinkood"
+pages_build_output_dir = "frontend/dist"
+compatibility_date = "2026-11-30"
+
+# /api/* is served by functions/api/[[path]].ts (default functions dir ./functions)
