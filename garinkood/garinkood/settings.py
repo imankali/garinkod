@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from decouple import Csv, config
 
@@ -127,17 +128,41 @@ if DB_ENGINE == "sqlite":
         }
     }
 elif DB_ENGINE == "postgresql":
+    # A managed Postgres (Neon, RDS, …) hands out one DATABASE_URL; explicit
+    # DB_* values win when set individually. Only the standard five fields and
+    # an optional sslmode query parameter are read from the URL.
+    _db_url = config("DATABASE_URL", default="")
+    _parsed = urlsplit(_db_url) if _db_url else None
+    _db_opts = {}
+    if _parsed and "sslmode=" in _parsed.query:
+        _db_opts["sslmode"] = _parsed.query.split("sslmode=")[1].split("&")[0]
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": config("DB_NAME"),
-            "USER": config("DB_USER"),
-            "PASSWORD": config("DB_PASSWORD"),
-            "HOST": config("DB_HOST", default="localhost"),
-            "PORT": config("DB_PORT", default="5432"),
+            "NAME": config(
+                "DB_NAME",
+                default=unquote(_parsed.path.lstrip("/")) if _parsed else "",
+            ),
+            "USER": config(
+                "DB_USER", default=unquote(_parsed.username or "") if _parsed else ""
+            ),
+            "PASSWORD": config(
+                "DB_PASSWORD",
+                default=unquote(_parsed.password or "") if _parsed else "",
+            ),
+            "HOST": config(
+                "DB_HOST", default=_parsed.hostname if _parsed else "localhost"
+            )
+            or "localhost",
+            "PORT": config(
+                "DB_PORT",
+                default=str(_parsed.port) if _parsed and _parsed.port else "5432",
+            ),
             "CONN_MAX_AGE": config("DB_CONN_MAX_AGE", default=60, cast=int),
         }
     }
+    if _db_opts:
+        DATABASES["default"]["OPTIONS"] = _db_opts
 else:
     raise ValueError("DB_ENGINE must be either 'sqlite' or 'postgresql'.")
 
@@ -227,11 +252,30 @@ if MEDIA_STORAGE_BACKEND == "s3":
     STORAGES["default"] = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
+            # AWS_* names are the S3 convention and what managed
+            # S3-compatible stores (Neon Object Storage, R2) export; the S3_*
+            # names win when both are set.
             "bucket_name": config("S3_BUCKET_NAME", default=""),
-            "access_key": config("S3_ACCESS_KEY_ID", default="") or None,
-            "secret_key": config("S3_SECRET_ACCESS_KEY", default="") or None,
-            "endpoint_url": config("S3_ENDPOINT_URL", default="") or None,
-            "region_name": config("S3_REGION_NAME", default="") or None,
+            "access_key": config(
+                "S3_ACCESS_KEY_ID", default=config("AWS_ACCESS_KEY_ID", default="")
+            )
+            or None,
+            "secret_key": config(
+                "S3_SECRET_ACCESS_KEY",
+                default=config("AWS_SECRET_ACCESS_KEY", default=""),
+            )
+            or None,
+            "endpoint_url": config(
+                "S3_ENDPOINT_URL", default=config("AWS_ENDPOINT_URL_S3", default="")
+            )
+            or None,
+            "region_name": config(
+                "S3_REGION_NAME", default=config("AWS_REGION", default="")
+            )
+            or None,
+            # SigV2 presigned URLs are rejected by every current S3-compatible
+            # store (Neon Object Storage, R2) — sign with v4 explicitly.
+            "signature_version": config("S3_SIGNATURE_VERSION", default="s3v4"),
             "custom_domain": config("S3_CUSTOM_DOMAIN", default="") or None,
             "default_acl": None,
             "querystring_auth": config("S3_QUERYSTRING_AUTH", default=True, cast=bool),

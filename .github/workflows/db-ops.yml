@@ -1,0 +1,53 @@
+# One-shot database operations against the Neon production branch.
+#
+# Local machines behind strict VPNs cannot reach Postgres on 5432 (only 80/443
+# pass), so schema changes and end-to-end proof run here, where the runner has
+# a real route. Koyeb production uses the same DATABASE_URL.
+#
+# Secrets: NEON_DATABASE_URL (pooled connection string from .env.local).
+name: db-ops
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "migrate | smoke | all"
+        default: "all"
+        required: true
+
+jobs:
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      DB_ENGINE: postgresql
+      DEBUG: "False"
+      SECRET_KEY: ci-db-ops-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend requirements
+        run: pip install -r garinkood/requirements.txt
+      - name: Database config loads and connects
+        run: cd garinkood && python manage.py check --database default
+      - name: Migrate schema
+        if: inputs.action == 'migrate' || inputs.action == 'all'
+        run: cd garinkood && python manage.py migrate --noinput
+      - name: Smoke - SQL round-trip
+        if: inputs.action == 'smoke' || inputs.action == 'all'
+        run: |
+          cd garinkood
+          python manage.py shell -c "from django.db import connection; c = connection.cursor(); c.execute('select 1'); print('SELECT 1 ->', c.fetchone())"
+      - name: Smoke - start app and GET /api/home/
+        if: inputs.action == 'smoke' || inputs.action == 'all'
+        run: |
+          cd garinkood
+          python manage.py migrate --noinput
+          python manage.py runserver 127.0.0.1:8000 &
+          sleep 10
+          curl -sf http://127.0.0.1:8000/api/home/ -o /tmp/home.json -w "GET /api/home/ -> %{http_code}\n"
+          head -c 300 /tmp/home.json
+          echo
+          kill %1
