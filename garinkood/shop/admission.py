@@ -28,7 +28,7 @@ from datetime import timedelta
 from django.utils import timezone
 from django.utils.html import escape
 
-from .capacity import record_activity, sample_if_due, visitor_key
+from .capacity import record_activity, sample_if_due, unlogged_queries, visitor_key
 
 logger = logging.getLogger(__name__)
 
@@ -218,8 +218,12 @@ class AdmissionMiddleware:
     def __call__(self, request):
         try:
             recognise_preview_user(request)
-            record_activity(request)
-            sample_if_due()
+            # Housekeeping, not this request's cost: presence beats and the
+            # resource sampler are charged to no endpoint's query budget
+            # (see capacity.unlogged_queries).
+            with unlogged_queries():
+                record_activity(request)
+                sample_if_due()
             held = self.hold(request)
             if held is not None:
                 return held

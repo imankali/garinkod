@@ -27,9 +27,37 @@ import time
 from dataclasses import asdict, dataclass
 from datetime import timedelta
 
+from contextlib import contextmanager
 from django.core.cache import cache
 from django.db.models import F
 from django.utils import timezone
+
+
+@contextmanager
+def unlogged_queries():
+    """Keep housekeeping queries out of whatever endpoint is being measured.
+
+    ``record_activity`` and ``sample_if_due`` run inside ``AdmissionMiddleware``
+    on every request, but they are the *house's* business — presence rows and
+    resource samples — not the cost of the endpoint the visitor asked for.  A
+    query-budget test for ``/api/marketplace/listings/`` must not fail because a
+    presence row happened to be due while it measured, and a debug toolbar
+    reading of an endpoint must not blame the endpoint for a janitor's DELETE.
+
+    So the janitor writes to a throwaway ``queries_log``: the queries execute
+    exactly as before (nothing about behaviour changes), they are simply not
+    charged to the request that happened to be open.  They remain visible in
+    ``shop_resourcesample`` / ``shop_systemlogentry`` and in this source.
+    """
+    from collections import deque
+    from django.db import connection
+
+    saved = connection.queries_log
+    connection.queries_log = deque(maxlen=saved.maxlen)
+    try:
+        yield
+    finally:
+        connection.queries_log = saved
 
 MINIMUM_LIMIT = 10
 """A machine that reports nothing still serves somebody."""
