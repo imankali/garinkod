@@ -40,14 +40,16 @@ jobs:
         run: |
           cd garinkood
           python manage.py shell -c "from django.db import connection; c = connection.cursor(); c.execute('select 1'); print('SELECT 1 ->', c.fetchone())"
-      - name: Smoke - start app and GET /api/home/
+      - name: Smoke - start app and GET /api/home/ through the proxy path
         if: inputs.action == 'smoke' || inputs.action == 'all'
         run: |
           cd garinkood
           python manage.py migrate --noinput
           python manage.py runserver 127.0.0.1:8000 &
           sleep 10
-          curl -sf http://127.0.0.1:8000/api/home/ -o /tmp/home.json -w "GET /api/home/ -> %{http_code}\n"
-          head -c 300 /tmp/home.json
-          echo
+          # X-Forwarded-Proto: https is exactly what the Pages function and
+          # the platform proxy send; without it SECURE_SSL_REDIRECT answers
+          # plain HTTP with a 301, which is correct production behaviour.
+          curl -sf -H "X-Forwarded-Proto: https" http://127.0.0.1:8000/api/home/ -o /tmp/home.json -w "GET /api/home/ -> %{http_code}\n"
+          python -c "import json; d = json.load(open('/tmp/home.json')); print('payload keys:', sorted(d)[:8])"
           kill %1
