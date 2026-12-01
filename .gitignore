@@ -312,6 +312,7 @@ settings.local.py
 # Lighthouse CI reports
 frontend/lighthouse-report/
 frontend/.lighthouseci/
+perf-baseline/
 
 # Arena / Continue agent tooling
 .continue/
@@ -332,3 +333,15 @@ frontend/webpack-stats.json
 .agents-tmp/
 venv/Lib/site-packages/pip/__pycache__/__init__.cpython-311.pyc
 *.pyc
+
+# ========================================
+# Local junk & generated artifacts (never commit)
+# ========================================
+# curl cookie jars (dev session dumps)
+cj*.txt
+gc_*.txt
+# generated knowledge graph (graphify)
+graphify-out/
+# agent tooling state
+.claude/
+/skills/
