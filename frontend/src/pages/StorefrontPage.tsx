@@ -407,7 +407,7 @@ export default function StorefrontPage() {
       </Helmet>
       <div className="mx-auto max-w-5xl px-[var(--page-gutter)] py-6">
       {/* Cover */}
-      <div className="relative h-36 overflow-hidden rounded-3xl bg-gradient-to-l from-emerald-600 to-lime-500 sm:h-48">
+      <div className="relative h-36 overflow-hidden rounded-3xl bg-brand-gradient-accent sm:h-48">
         {storefront.cover_url && (
           <img src={storefront.cover_url} alt="" className="h-full w-full object-cover" />
         )}

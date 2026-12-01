@@ -248,7 +248,18 @@ export default defineConfig(({
           // ✅ جدا کردن vendor libraries برای cache بهتر
           'vendor-react': ['react', 'react-dom', 'react-router'],
           'vendor-query': ['@tanstack/react-query'],
+          // The two animation engines, each in its own chunk. They used to share
+          // the entry bundle, so every visitor paid to parse GSAP's timelines
+          // and framer-motion's projection code even before the first rail was
+          // interactive. Separate chunks keep them cacheable on their own and
+          // stop one engine's upgrade from invalidating the other.
           'vendor-motion': ['framer-motion'],
+          'vendor-gsap': ['gsap'],
+          // Lucide is one module per icon behind a barrel export. Without its
+          // own chunk the tree-shaken icon set lands inside the entry bundle
+          // and delays the app shell; here it is fetched in parallel and cached
+          // independently of application code.
+          'vendor-icons': ['lucide-react'],
           'vendor-utils': ['axios', 'zustand', 'clsx', 'tailwind-merge'],
         },
       },

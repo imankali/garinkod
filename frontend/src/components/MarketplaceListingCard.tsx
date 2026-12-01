@@ -200,7 +200,7 @@ export default function MarketplaceListingCard({
           type="button"
           onClick={() => setQuickView(true)}
           tabIndex={-1}
-          className="pointer-events-none absolute inset-x-3 bottom-3 z-[2] hidden translate-y-2 items-center justify-center gap-1.5 rounded-xl bg-white/95 py-2.5 text-xs font-bold text-slate-700 opacity-0 shadow-lg backdrop-blur transition-all duration-300 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 [@media(hover:hover)]:flex"
+          className="pointer-events-none absolute inset-x-3 bottom-3 z-[2] hidden translate-y-2 items-center justify-center gap-1.5 rounded-xl bg-white/95 min-h-11 py-2.5 text-xs font-bold text-slate-700 opacity-0 shadow-lg backdrop-blur transition-all duration-300 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 [@media(hover:hover)]:flex"
           aria-label={`نمای سریع ${listing.title}`}
         >
           <Eye size={14} aria-hidden="true" /> نمای سریع
@@ -210,7 +210,7 @@ export default function MarketplaceListingCard({
       <div className="flex flex-1 flex-col p-3">
         <Link
           to={listingHref(listing)}
-          className="line-clamp-2 min-h-10 py-0.5 text-fluid-xs font-extrabold leading-5 text-slate-800 transition-colors hover:text-emerald-700 dark:text-white dark:hover:text-lime-300 sm:text-fluid-sm"
+          className="line-clamp-2 min-h-11 py-0.5 text-fluid-xs font-extrabold leading-5 text-slate-800 transition-colors hover:text-emerald-700 dark:text-white dark:hover:text-lime-300 sm:text-fluid-sm"
         >
           {listing.title}
         </Link>

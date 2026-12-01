@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "test:perf": "npm run build && lhci autorun",
     "test:perf:desktop": "npm run build && lhci autorun --collect.settings.preset=desktop",
+    "perf:baseline": "node ../scripts/perf-baseline.mjs",
     "test:all": "npm run test:unit && npm run test:perf && npm run test:e2e"
   },
   "dependencies": {

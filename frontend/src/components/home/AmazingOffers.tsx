@@ -9,6 +9,7 @@ import { productsApi } from '../../api/services';
 import { toPersianDigits } from '../../utils/normalizeDigits';
 import type { ProductList } from '@/types/shop';
 import OfferRail from './OfferRail';
+import { useHomeData } from './HomeData';
 
 /**
  * «پیشنهادهای شگفت‌انگیز» — the Digikala flash-deal panel, rebuilt for farm
@@ -44,19 +45,26 @@ export default function AmazingOffers() {
   const minutes = Math.floor((remaining % 3600) / 60);
   const seconds = remaining % 60;
 
+  // On the home page the flash deals arrive with the rest of the shop window;
+  // elsewhere (and in tests) this component still fetches them itself.
+  const home = useHomeData();
+  const fromPayload = home?.fromPayload ?? false;
+  const shared = home?.payload?.products.amazing_offers.results;
+
   const { data, isLoading } = useQuery({
     queryKey: ['home-amazing-offers'],
     queryFn: () =>
       productsApi.getAll({ has_discount: true, ordering: '-discount_percent', page_size: 10 }),
     staleTime: 5 * 60 * 1000,
+    enabled: !fromPayload,
   });
 
   const products = useMemo(
-    () => (data?.data.results ?? []).filter((item: ProductList) => item.discount_percent > 0),
-    [data],
+    () => (shared ?? data?.data.results ?? []).filter((item: ProductList) => item.discount_percent > 0),
+    [shared, data],
   );
 
-  if (isLoading) {
+  if (fromPayload ? !shared : isLoading) {
     return (
       <div
         className="page-shell py-6 sm:py-8"
@@ -85,7 +93,7 @@ export default function AmazingOffers() {
           </span>
           <Link
             to="/products?collection=discounted"
-            className="ms-auto inline-flex min-h-6 items-center gap-1 py-1 text-fluid-sm font-bold text-emerald-700 transition hover:text-emerald-900 dark:text-lime-300 dark:hover:text-white"
+            className="ms-auto inline-flex min-h-11 items-center gap-1 py-1 text-fluid-sm font-bold text-emerald-700 transition hover:text-emerald-900 dark:text-lime-300 dark:hover:text-white"
           >
             همه تخفیف‌ها
             <ChevronLeft size={16} aria-hidden="true" />

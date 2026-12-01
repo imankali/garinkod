@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { storefrontPostsApi } from '../../api/services';
 import StoriesRow from '../social/StoriesRow';
+import { useHomeData } from './HomeData';
 
 /**
  * The ring of storefront stories above the slider — the Digikala pattern
@@ -13,13 +14,17 @@ import StoriesRow from '../social/StoriesRow';
  * empty state can never sit above the hero.
  */
 export default function StoryStrip() {
+  const home = useHomeData();
+  const fromPayload = home?.fromPayload ?? false;
+  const sharedStories = home?.payload?.stories;
   const { data } = useQuery({
     queryKey: ['home-stories'],
     queryFn: () => storefrontPostsApi.list({ post_type: 'story', page_size: 20 }),
     staleTime: 2 * 60 * 1000,
+    enabled: !fromPayload,
   });
 
-  const stories = data?.data.results ?? [];
+  const stories = sharedStories ?? data?.data.results ?? [];
   if (!stories.length) return null;
 
   return (

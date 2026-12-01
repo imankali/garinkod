@@ -1,12 +1,18 @@
 import { ArrowRight } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 
-/** A route-aware RTL back control, hidden only on the home page. */
+/**
+ * A route-aware RTL back control, hidden where a contextual back link already
+ * exists: the home page, and product detail pages — those render their own
+ * deterministic «بازگشت به محصولات» link, and the pair stacked directly above
+ * one another read as two controls that do the same thing for different
+ * reasons (history vs. catalogue).
+ */
 export default function BackButton() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  if (pathname === "/") return null;
+  if (pathname === "/" || /^\/products\/[^/]+/.test(pathname)) return null;
 
   return (
     <button

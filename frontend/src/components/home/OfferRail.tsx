@@ -1,6 +1,6 @@
 // frontend/src/components/home/OfferRail.tsx
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ShoppingCart, Star } from 'lucide-react';
@@ -9,8 +9,8 @@ import { formatPrice } from '../../utils/formatPrice';
 import { toPersianDigits } from '../../utils/normalizeDigits';
 import { useCartStore } from '../../store/cartStore';
 import { useDragToScroll } from '../../hooks/useDragToScroll';
-import PlaybackToggle from '../ui/PlaybackToggle';
 import { productsApi } from '../../api/services';
+import Tilt3D from '../motion/Tilt3D';
 import toast from 'react-hot-toast';
 import type { ProductList } from '@/types/shop';
 
@@ -64,9 +64,6 @@ export default function OfferRail({
    *  mouse grab follows the pointer, a drag swallows the click that follows
    *  it, and a flick keeps gliding after release. */
   const railDrag = useDragToScroll<HTMLDivElement>(railRef);
-  // WCAG 2.2.2: rotation stops when the visitor says so, not only on hover.
-  const [playing, setPlaying] = useState(true);
-
   /** rAF tween of the rail's own scrollLeft — the only horizontal scroll
    *  primitive that behaves identically in every engine we tested AND never
    *  touches the page's vertical scroll. (scrollIntoView used to drag the
@@ -151,7 +148,7 @@ export default function OfferRail({
   // Autoplay: one column per 2s. Pointer hover or an active touch pauses it —
   // the standard carousel contract; moving the pointer away resumes.
   useEffect(() => {
-    if (!playing || products.length < 2) return;
+    if (products.length < 2) return;
     const reduceMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -175,7 +172,7 @@ export default function OfferRail({
       }
     }, AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [products.length, playing, scrollToCard, cardStep]);
+  }, [products.length, scrollToCard, cardStep]);
 
   async function quickAdd(product: ProductList) {
     if (busyId.current === product.id) return;
@@ -217,7 +214,7 @@ export default function OfferRail({
           className="aspect-square h-auto w-full rounded-lg object-cover"
         />
         {product.discount_percent > 0 && (
-          <span className="absolute end-1.5 top-1.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+          <span className="absolute end-1.5 top-1.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-fluid-2xs font-extrabold text-white">
             {toPersianDigits(product.discount_percent)}٪
           </span>
         )}
@@ -226,7 +223,7 @@ export default function OfferRail({
         {product.title}
       </p>
       {typeof product.avg_rating === 'number' && product.avg_rating > 0 && (
-        <p className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-amber-500">
+        <p className="mt-0.5 flex items-center gap-1 text-fluid-2xs font-bold text-amber-500">
           <Star size={12} aria-hidden="true" className="fill-current" />
           <span className="tabular-nums">{toPersianDigits(product.avg_rating.toFixed(1))}</span>
           {typeof product.reviews_count === 'number' && product.reviews_count > 0 && (
@@ -239,7 +236,7 @@ export default function OfferRail({
       <div className="mt-1">
         {product.discount_percent > 0 ? (
           <>
-            <p className="text-[11px] text-slate-400 line-through">
+            <p className="text-fluid-2xs text-slate-400 line-through">
               {formatPrice(product.price)}
             </p>
             <p className="text-fluid-xs font-extrabold text-emerald-800 dark:text-lime-300">
@@ -260,7 +257,7 @@ export default function OfferRail({
           event.stopPropagation();
           void quickAdd(product);
         }}
-        className="tap-target mt-auto flex min-h-10 w-full shrink-0 items-center justify-center gap-1 rounded-lg bg-emerald-600 text-fluid-2xs font-extrabold text-white transition hover:bg-emerald-700 active:scale-[0.97]"
+        className="tap-target mt-auto flex min-h-11 w-full shrink-0 items-center justify-center gap-1 rounded-lg bg-emerald-600 text-fluid-2xs font-extrabold text-white transition hover:bg-emerald-700 active:scale-[0.97]"
       >
         <ShoppingCart size={13} aria-hidden="true" />
         افزودن
@@ -270,16 +267,6 @@ export default function OfferRail({
 
   return (
     <div className="group/rail relative">
-      {products.length > 1 && (
-        <div className="mb-1 flex justify-end">
-          <PlaybackToggle
-            playing={playing}
-            onToggle={() => setPlaying((value) => !value)}
-            subject="پیشنهادها"
-            variant="chip"
-          />
-        </div>
-      )}
       <div
         ref={railRef}
         {...railDrag.handlers}
@@ -303,12 +290,9 @@ export default function OfferRail({
         aria-label={label}
       >
         {products.map((product) => (
-          <div
-            key={product.id}
-            className="rail-card flex"
-          >
+          <Tilt3D key={product.id} className="rail-card flex">
             {renderCard(product)}
-          </div>
+          </Tilt3D>
         ))}
       </div>
 

@@ -58,6 +58,23 @@
  * 2. CSS Custom Properties (Design Tokens)
  * ======================================== */
 /*
+ * Vazirmatn, self-hosted as one variable file (weights 100..900).
+ *
+ * The font used to arrive through a third-party stylesheet, which blocked
+ * first paint on another origin and then requested one woff2 per weight.
+ * This file ships every weight, so the browser downloads one 111 KB font
+ * instead of eight, and `font-display: swap` keeps text visible while it
+ * lands.
+ */
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/vazirmatn-variable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
  * Brand palette — applied from the ui-ux-pro-max design-system search
  * ("agriculture farming marketplace earthy green"), style: Organic
  * Biophilic. Earth green (#15803d) + harvest gold (#a16207) is the
@@ -126,6 +143,54 @@
 /* ========================================
  * 3. Base Styles
  * ======================================== */
+/*
+ * Depth layer — the "3D" half of the motion system.
+ *
+ * The tilt itself is pointer-driven (components/motion/Tilt3D.tsx, transform
+ * only, hover+fine-pointer only, off under prefers-reduced-motion); this
+ * token is the shadow ramp that sells the lift. A tilt without a matching
+ * shadow reads as a broken transform; the two must move together.
+ *
+ * The shadow is green-tinted on purpose: a neutral rgba(0,0,0,.12) under an
+ * emerald/cream palette reads as dirt, and the e2e contrast audit cannot see
+ * a shadow at all — this is a pure visual choice, stated here so the next
+ * pass does not "clean it up" back to gray.
+ */
+:root {
+  --shadow-lift: 0 18px 40px -18px rgb(4 47 46 / 0.35);
+}
+
+/*
+ * Hero slide content settles out of a small 3D pitch on every slide change.
+ * RotateX (not translateY alone) is what makes the stack read as a plane
+ * tipping toward the reader rather than a fade; 8deg is the largest pitch
+ * that still cannot clip the kicker on the 320px viewport. Keyed by slide
+ * index in HeroSlider so each slide mounts its own entrance, autoplay
+ * included — the frequency table allows it because a hero is seen a handful
+ * of times per visit, not hundreds.
+ */
+@keyframes hero-slide-enter {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(8deg) translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0);
+  }
+}
+
+.hero-slide-enter {
+  animation: hero-slide-enter 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center top;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide-enter {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 * {
   font-family: "Vazirmatn", "Vazir", system-ui, -apple-system, sans-serif;
   box-sizing: border-box;
@@ -205,8 +270,18 @@ body {
   background: linear-gradient(135deg, var(--brand-green), var(--brand-green-dark));
 }
 
+/*
+ * The CTA accent ramp. Every call site puts bold white text on it, so both
+ * ends have to clear 4.5:1 against white — the previous green→lime-500 ramp
+ * fell to ~2.1:1 at the lime end, which is the same class of defect as the
+ * gradient-on-a-price bug fixed below: the legibility of the one control the
+ * buyer must find depended on where on the button the glyph sat. The ramp now
+ * runs emerald-600 (#047857, 5.48:1) → lime-700 (#4d7c0f, 5.0:1), keeping the
+ * harvest green→yellow-green identity with every point of it AA. Direction is
+ * fixed here too: the 21 call sites used to mix `to-r` and `to-l` per file.
+ */
 .bg-brand-gradient-accent {
-  background: linear-gradient(90deg, var(--brand-green), var(--brand-lime));
+  background: linear-gradient(to left, var(--brand-green), #4d7c0f);
 }
 
 /*
@@ -274,13 +349,25 @@ body {
   background: #0a3d2e;
 }
 
+/* A muted, solid thumb. The scrollbar used to carry the brand gradient,
+   which put a green-to-lime rainbow strip on the edge of every page — the
+   loudest element in the viewport doing no work. A neutral thumb reads as
+   chrome, not as content. */
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #22c55e, #84cc16);
+  background: #b3c5ba;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #15803d, #65a30d);
+  background: #93ab9e;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #1d4a38;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #276049;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -297,8 +384,7 @@ body {
  *
  * The bar is hidden, not disabled: a rail is already operable four ways — drag
  * with the mouse, pan on touch, wheel/trackpad, and ←/→/Home/End from the
- * keyboard — and the edge fade plus the overflow marker say "there is more on
- * that side". The scrollbar sat under every rail as a permanent grey strip on
+ * keyboard — and the half-visible next card says "there is more on that side". The scrollbar sat under every rail as a permanent grey strip on
  * a design that has no other visible chrome, and on Windows it was the widest
  * element in the row.
  *
@@ -309,6 +395,12 @@ body {
 .rail-scroll {
   scrollbar-width: none;
   -ms-overflow-style: none;
+  /* Paint containment: a Chrome RTL quirk lets a flex scroll container's
+     own scrollable overflow leak into the page's scroll area (the root
+     scrolled 599px sideways on /storefronts while body reported none).
+     Clipping the rail's ink at its own box ends that; the content was
+     already clipped by overflow-x anyway, so nothing visible changes. */
+  contain: paint;
 }
 
 .rail-scroll::-webkit-scrollbar {
@@ -327,77 +419,27 @@ body {
  * laptop. They are deliberately narrower than the old values so the next card
  * is always half-visible — the rail says "there is more" without a scrollbar
  * and without an arrow.
+ *
+ * Width follows the viewport, never the rail's own width: as a percentage the
+ * same card rendered 241px in a full-bleed panel and 228px in a narrower one,
+ * so two sections of one page disagreed about how big a product card is.
  */
 .rail-card {
   flex: 0 0 auto;
-  width: 42%;
+  width: clamp(150px, 20vw, 240px);
   min-width: 0;
   scroll-snap-align: start;
 }
 
-@media (min-width: 640px) {
-  .rail-card {
-    width: 27%;
-  }
-}
-
-@media (min-width: 1024px) {
-  .rail-card {
-    width: 20%;
-  }
-}
-
 /*
- * Draggable rails — edge affordance
- * useDragToScroll marks every rail it drives with data-overflow plus the
- * physical data-edge-left/right flags. The flags exist so a rail can show
- * that content is cut off (a soft fade on that side) and only offer the grab
- * cursor when a drag would actually move something.
+ * Draggable rails — grab affordance
+ * useDragToScroll marks every rail it drives with data-overflow, and only a
+ * rail with somewhere left to scroll gets the grab cursor. The soft edge fade
+ * that used to live here is gone: on a white surface it read as a white haze
+ * over the first and last card rather than as an affordance.
  */
-@property --gk-rail-fade-left {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --gk-rail-fade-right {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-[data-drag-scroll] {
-  --gk-rail-fade-left: 0px;
-  --gk-rail-fade-right: 0px;
-  transition:
-    --gk-rail-fade-left 220ms ease,
-    --gk-rail-fade-right 220ms ease;
-}
-
 [data-drag-scroll][data-overflow='1'] {
   cursor: grab;
-  -webkit-mask-image: linear-gradient(
-    to left,
-    transparent 0,
-    #000 var(--gk-rail-fade-left),
-    #000 calc(100% - var(--gk-rail-fade-right)),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to left,
-    transparent 0,
-    #000 var(--gk-rail-fade-left),
-    #000 calc(100% - var(--gk-rail-fade-right)),
-    transparent 100%
-  );
-}
-
-[data-drag-scroll][data-edge-left='1'] {
-  --gk-rail-fade-left: 28px;
-}
-
-[data-drag-scroll][data-edge-right='1'] {
-  --gk-rail-fade-right: 28px;
 }
 
 /* A native HTML5 drag on a card image or link would cancel the pointer

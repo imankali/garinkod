@@ -87,7 +87,7 @@ export default function PurchaseSteps({
           )}
         >
           <span
-            className="absolute inset-y-0 start-0 rounded-full bg-gradient-to-l from-emerald-600 to-lime-500 transition-[inline-size] duration-500 motion-reduce:transition-none"
+            className="absolute inset-y-0 start-0 rounded-full bg-brand-gradient-accent transition-[inline-size] duration-500 motion-reduce:transition-none"
             style={{ inlineSize: `${connectorProgress}%` }}
           />
         </div>

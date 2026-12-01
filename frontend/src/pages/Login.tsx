@@ -299,7 +299,7 @@ export default function Login() {
                   disabled={isLoading || code.length < 4}
                   whileHover={{ scale: isLoading ? 1 : 1.01 }}
                   whileTap={{ scale: isLoading ? 1 : 0.99 }}
-                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-lime-500 px-4 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 dark:shadow-none"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-gradient-accent px-4 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 dark:shadow-none"
                 >
                   {isLoading ? <Spinner /> : <><ShieldCheck size={19} /> تأیید و ورود</>}
                 </motion.button>
@@ -352,7 +352,7 @@ export default function Login() {
                   disabled={isLoading || !phone}
                   whileHover={{ scale: isLoading ? 1 : 1.01 }}
                   whileTap={{ scale: isLoading ? 1 : 0.99 }}
-                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-lime-500 px-4 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 dark:shadow-none"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-gradient-accent px-4 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 dark:shadow-none"
                 >
                   {isLoading ? <Spinner /> : <><MessageSquareText size={19} /> دریافت کد ورود <ArrowRight size={18} /></>}
                 </motion.button>
@@ -459,7 +459,7 @@ className={`${AUTH_INPUT_CLASS} ps-10`}
                 disabled={isLoading || (isRegister && passwordForm.password !== passwordForm.password2)}
                 whileHover={{ scale: isLoading ? 1 : 1.01 }}
                 whileTap={{ scale: isLoading ? 1 : 0.99 }}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-lime-500 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 dark:shadow-none"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-gradient-accent py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 dark:shadow-none"
               >
                 {isLoading ? <Spinner /> : isRegister ? <><UserPlus size={18} /> ثبت‌نام</> : <><LogIn size={18} /> ورود</>}
               </motion.button>

@@ -160,7 +160,7 @@ describe('ui standards — every page', () => {
   });
 
   it('hides the scrollbar on horizontal rails but keeps them operable', () => {
-    // A rail is drag/touch/wheel/keyboard operable and shows an edge fade, so
+    // A rail is drag/touch/wheel/keyboard operable and shows a cut-off card, so
     // a permanent grey strip under every panel is decoration, not affordance.
     // The bar may only be hidden together with a keyboard path: if someone
     // later removes the tabIndex from useDragToScroll, this pairing is wrong.

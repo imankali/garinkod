@@ -30,6 +30,7 @@ import { useDragToScroll } from "../../hooks/useDragToScroll";
 import { useTranslation } from "../../i18n";
 import type { Category, MockProduct, ProductQueryParams } from '@/types/shop';
 import { convertToMockProduct } from "../../utils/convertProduct";
+import { useHomeData } from './HomeData';
 
 /** How many products each department shows before "show more". */
 const PER_SECTION = 8;
@@ -67,6 +68,12 @@ export interface CategorySectionsProps {
 export default function CategorySections(props: CategorySectionsProps) {
   const boundaryRef = useRef<HTMLDivElement>(null);
   const isVisible = useLazyVisibility(boundaryRef);
+  // The department list is part of the home payload; standalone use still
+  // fetches it. `??` rather than a fallback query keeps the payload as the
+  // single source when it is present.
+  const home = useHomeData();
+  const fromPayload = home?.fromPayload ?? false;
+  const sharedCategories = home?.payload?.categories;
   const { data: categories, isLoading } = useQuery({
     queryKey: ["categories"],
     queryFn: async () => {
@@ -74,8 +81,13 @@ export default function CategorySections(props: CategorySectionsProps) {
       return (response.data.results || []) as Category[];
     },
     staleTime: 5 * 60 * 1000,
-    enabled: isVisible,
+    enabled: isVisible && !fromPayload,
   });
+  const categoryList = sharedCategories ?? categories;
+  // While the shared payload is in flight the local query is disabled, so
+  // `isLoading` alone would read as "nothing to show" and flash an empty grid.
+  const loadingCategories =
+    isLoading || (fromPayload && !sharedCategories && Boolean(home?.isLoading));
 
   // Empty categories would render as a heading with "۰ محصول یافت شد" —
   // noise, not information — so only departments with stock get a section.
@@ -90,7 +102,7 @@ export default function CategorySections(props: CategorySectionsProps) {
       { rank: 5, test: /greenhouse|گلخانه/i, group: "secondary" },
       { rank: 6, test: /feed|خوراک دام/i, group: "secondary" },
     ];
-    return (categories ?? [])
+    return (categoryList ?? [])
       .filter((category) => category.product_count > 0)
       .map((category) => {
         const text = `${category.slug} ${category.name}`;
@@ -100,9 +112,9 @@ export default function CategorySections(props: CategorySectionsProps) {
       .filter((item) => group === "all" || item.sectionGroup === group)
       .sort((a, b) => a.rank - b.rank)
       .map((item) => item.category);
-  }, [categories, props.group]);
+  }, [categoryList, props.group]);
 
-  if (!isVisible || isLoading) {
+  if (!isVisible || loadingCategories) {
     return (
       <div ref={boundaryRef} className="mx-auto min-h-[32rem] max-w-7xl space-y-10 px-4 py-8" aria-busy="true">
         {[0, 1].map((index) => (
@@ -146,14 +158,28 @@ function CategorySection({
 }: CategorySectionsProps & { category: Category }) {
   const { dir } = useTranslation();
   const [sort, setSort] = useState<SortOption>("popular");
-  const [priceLimit, setPriceLimit] = useState<number>(FALLBACK_MAX_PRICE);
+  // `null` means "no price cap". It used to be the constant FALLBACK_MAX_PRICE,
+  // which stops meaning "no cap" as soon as a department's priciest item costs
+  // more than the constant: the slider's max then sat above the limit, the bar
+  // read that as "a price filter is on", and «فیلترها» carried a badge before
+  // the visitor had touched anything.
+  const [priceLimit, setPriceLimit] = useState<number | null>(null);
   const [inStockOnly, setInStockOnly] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   // Mouse drag, momentum and keyboard scrolling, identical to every other rail.
   const railDrag = useDragToScroll<HTMLDivElement>();
   const isVisible = useLazyVisibility(sectionRef);
 
-  const priceFilterActive = priceLimit < FALLBACK_MAX_PRICE;
+  const priceFilterActive = priceLimit !== null;
+
+  // The payload carries this department's unfiltered first page. Seeding the
+  // query with it keeps the default view at zero requests, while any sort or
+  // filter change falls back to the API exactly as before.
+  const home = useHomeData();
+  const fromPayload = home?.fromPayload ?? false;
+  const sharedSection = home?.payload?.products.by_category[category.slug];
+  const isDefaultView =
+    sort === "popular" && !inStockOnly && !featuredOnly && !priceFilterActive;
 
   const { data, isLoading, isFetching } = useQuery({
     queryKey: [
@@ -172,16 +198,24 @@ function CategorySection({
       };
       if (inStockOnly) params.in_stock = true;
       if (featuredOnly) params.is_featured = true;
-      if (priceFilterActive) params.max_price = priceLimit;
+      if (priceLimit !== null) params.max_price = priceLimit;
       const ordering = SORT_ORDERING[sort];
       if (ordering) params.ordering = ordering;
       const response = await productsApi.getAll(params);
       return { results: response.data.results || [], count: response.data.count ?? 0 };
     },
     staleTime: 30_000,
-    placeholderData: (previous) => previous,
-    enabled: isVisible,
+    // The payload's first page stands in for the default view; a sort or filter
+    // change re-enables the request above.
+    placeholderData: (previous) =>
+      isDefaultView && sharedSection
+        ? { results: sharedSection.results, count: sharedSection.count }
+        : previous,
+    enabled: isVisible && (!fromPayload || !isDefaultView),
   });
+
+  const isLoadingSection =
+    isLoading || (fromPayload && !sharedSection && Boolean(home?.isLoading));
 
   const products: MockProduct[] = useMemo(
     () => (data?.results ?? []).map(convertToMockProduct),
@@ -247,16 +281,16 @@ function CategorySection({
         sort={sort}
         onSortChange={setSort}
         maxPrice={maxPrice}
-        priceLimit={Math.min(priceLimit, maxPrice)}
-        onPriceLimitChange={(value) => setPriceLimit(value >= maxPrice ? FALLBACK_MAX_PRICE : value)}
+        priceLimit={priceLimit ?? maxPrice}
+        onPriceLimitChange={(value) => setPriceLimit(value >= maxPrice ? null : value)}
         resultsCount={resultsCount}
         inStockOnly={inStockOnly}
         onInStockChange={setInStockOnly}
-        loading={isFetching && !isLoading}
+        loading={isFetching && !isLoadingSection}
         className="mb-4"
       />
 
-      {isLoading ? (
+      {isLoadingSection ? (
         <RowSkeleton />
       ) : filtered.length === 0 ? (
         <EmptyGrid compact />

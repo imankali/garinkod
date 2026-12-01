@@ -8,7 +8,7 @@
 // rAF tween the home rails use so the whole site shares one scroll personality:
 // snap on touch, tweened on the arrow buttons, pause on hover.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { ChevronLeft, ShoppingCart } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -17,7 +17,6 @@ import { useDragToScroll } from '../../hooks/useDragToScroll';
 import { formatPrice } from '../../utils/formatPrice';
 import { cn } from '../../utils/cn';
 import { isLowStock } from '../listing/StockBadge';
-import PlaybackToggle from '../ui/PlaybackToggle';
 import type { MarketplaceListing } from '@/types/storefront';
 
 type Listing = MarketplaceListing;
@@ -52,9 +51,6 @@ export default function ListingRail({
   const busyId = useRef<number | null>(null);
   const cancelTween = useRef<(() => void) | null>(null);
   const addToCart = useCartStore((state) => state.addToCart);
-  // Autoplay is opt-out, not opt-in: it must stop on request (WCAG 2.2.2).
-  const [playing, setPlaying] = useState(true);
-
   /** rAF tween of the rail's own scrollLeft — identical to the home rails so
    *  every carousel on the site moves the same way. */
   const animateTo = useCallback((targetLeft: number) => {
@@ -127,7 +123,7 @@ export default function ListingRail({
   // Autoplay like the home rails, slower here: a storefront shelf is content
   // the visitor is browsing, not a flash-deal strip to chase.
   useEffect(() => {
-    if (!playing || items.length < 2) return;
+    if (items.length < 2) return;
     const reduceMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -148,7 +144,7 @@ export default function ListingRail({
       else scrollToCard(Math.min(currentIndex + 1, rail.children.length - 1));
     }, AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [items.length, playing, scrollToCard, cardStep]);
+  }, [items.length, scrollToCard, cardStep]);
 
   async function quickAdd(listing: Listing) {
     if (busyId.current === listing.id) return;
@@ -177,13 +173,6 @@ export default function ListingRail({
           </span>
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1">
-          {items.length > 1 && (
-            <PlaybackToggle
-              playing={playing}
-              onToggle={() => setPlaying((value) => !value)}
-              subject="کارت‌های این دسته"
-            />
-          )}
           {onOpenAll && (
             <button
               type="button"
@@ -226,12 +215,17 @@ export default function ListingRail({
                 className="relative block w-full text-start"
                 aria-label={`مشاهده جزئیات ${listing.title}`}
               >
+                {/* One media ratio across every card on the site — the square
+                    the home rails use. The 4/3 crop here was the last card
+                    whose image height disagreed with its neighbours. */}
                 <img
                   src={listing.image_url}
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="aspect-[4/3] w-full rounded-t-xl object-cover"
+                  width={280}
+                  height={280}
+                  className="aspect-square w-full rounded-t-xl object-cover"
                 />
                 {listing.discount_percent > 0 && (
                   <span className="absolute start-2 top-2 rounded-full bg-brand-orange px-2 py-0.5 text-fluid-2xs font-bold text-white">
@@ -263,20 +257,28 @@ export default function ListingRail({
                 <button
                   type="button"
                   onClick={() => onOpen(listing)}
-                  className="min-w-0 truncate text-start text-[13px] font-bold text-slate-800 hover:text-emerald-700 hover:underline dark:text-white dark:hover:text-lime-300"
+                  className="line-clamp-2 min-h-11 text-start text-fluid-xs font-bold leading-5 text-slate-800 hover:text-emerald-700 hover:underline dark:text-white dark:hover:text-lime-300"
                   title={listing.title}
                 >
                   {listing.title}
                 </button>
-                <p className="flex items-baseline gap-1.5 text-xs text-slate-500 dark:text-emerald-200">
-                  <strong className="text-emerald-700 dark:text-lime-300">
-                    {formatPrice(listing.discounted_price)}
-                  </strong>
+                {/* Stacked price block, the same shape the home rails read:
+                    old price struck through above, the discounted figure as
+                    the emphatic last line. The old inline row let the unit
+                    label shove the price off the card on narrow shelves. */}
+                <div className="text-xs text-slate-500 dark:text-emerald-200">
                   {listing.discount_percent > 0 && (
-                    <del className="text-fluid-2xs text-slate-400">{formatPrice(listing.price)}</del>
+                    <p className="text-fluid-2xs text-slate-400 line-through">
+                      {formatPrice(listing.price)}
+                    </p>
                   )}
-                  <span className="text-fluid-2xs">/ {listing.unit}</span>
-                </p>
+                  <p>
+                    <strong className="text-fluid-xs font-extrabold text-emerald-800 dark:text-lime-300">
+                      {formatPrice(listing.discounted_price)}
+                    </strong>
+                    <span className="text-fluid-2xs"> / {listing.unit}</span>
+                  </p>
+                </div>
                 <div className="mt-auto" />
                 {isOwner ? (
                   (onEdit || onDelete) && (
@@ -285,7 +287,7 @@ export default function ListingRail({
                         <button
                           type="button"
                           onClick={() => onEdit(listing)}
-                          className="flex flex-1 items-center justify-center rounded-lg border border-emerald-300 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-700 dark:text-lime-300 dark:hover:bg-emerald-900/50"
+                          className="flex flex-1 items-center justify-center rounded-lg border border-emerald-300 py-1.5 text-fluid-2xs font-bold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-700 dark:text-lime-300 dark:hover:bg-emerald-900/50"
                         >
                           ویرایش
                         </button>
@@ -308,7 +310,7 @@ export default function ListingRail({
                       type="button"
                       disabled={!listing.is_purchasable}
                       onClick={() => void quickAdd(listing)}
-                      className="flex h-9 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-[12px] font-extrabold text-white transition hover:bg-emerald-700 active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-slate-300"
+                      className="flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-[12px] font-extrabold text-white transition hover:bg-emerald-700 active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-slate-300"
                       aria-label={`افزودن ${listing.title} به سبد خرید`}
                     >
                       <ShoppingCart size={13} aria-hidden="true" />

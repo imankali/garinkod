@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 import { productsApi } from '../../api/services';
 import type { ProductList, ProductQueryParams } from '@/types/shop';
 import OfferRail from './OfferRail';
+import { useHomeData } from './HomeData';
 
 /**
  * The one horizontal product rail of the home page, reused by every ranked
@@ -38,15 +39,24 @@ export default function RankedRail({
   moreTo: string;
   moreLabel?: string;
 }) {
+  // The three home rankings are part of the shared payload; anywhere else this
+  // rail still owns its query.
+  const home = useHomeData();
+  const fromPayload = home?.fromPayload ?? false;
+  const shared = home?.payload && railId in home.payload.products
+    ? home.payload.products[railId as 'best_sellers' | 'newest' | 'best_rated']
+    : undefined;
+
   const { data, isLoading } = useQuery({
     queryKey: ['home-ranked-rail', railId],
     queryFn: () => productsApi.getAll({ ...params, page_size: 10 }),
     staleTime: 5 * 60 * 1000,
+    enabled: !fromPayload,
   });
 
-  const products = data?.data.results ?? [];
+  const products = shared?.results ?? data?.data.results ?? [];
 
-  if (isLoading) {
+  if (fromPayload ? !shared : isLoading) {
     return (
       <div className="page-shell py-6 sm:py-8">
         <div role="status" aria-busy="true" aria-label={`در حال بارگذاری ${title}`}>
@@ -82,7 +92,7 @@ export default function RankedRail({
           <span className="text-fluid-xs text-slate-500 dark:text-emerald-200">{hint}</span>
           <Link
             to={moreTo}
-            className="ms-auto inline-flex min-h-6 items-center gap-1 py-1 text-fluid-sm font-bold text-emerald-700 transition hover:text-emerald-900 dark:text-lime-300"
+            className="ms-auto inline-flex min-h-11 items-center gap-1 py-1 text-fluid-sm font-bold text-emerald-700 transition hover:text-emerald-900 dark:text-lime-300"
           >
             {moreLabel}
             <ChevronLeft size={16} aria-hidden="true" />

@@ -20,6 +20,7 @@ import {
 import { categoriesApi } from '../../api/services';
 import { useDragToScroll } from '../../hooks/useDragToScroll';
 import type { Category } from '@/types/shop';
+import { useHomeData } from './HomeData';
 
 /**
  * Category glyphs.
@@ -58,12 +59,16 @@ const FALLBACK = [
  * "I need a pesticide" rather than "I need to open a dropdown and filter".
  */
 export default function CategoryGrid() {
+  const home = useHomeData();
+  const fromPayload = home?.fromPayload ?? false;
+  const sharedCategories = home?.payload?.categories;
   const [categories, setCategories] = useState<Category[]>([]);
   // The taxonomy row drags with the mouse like every other rail; on desktop
   // the row usually fits, and the hook then leaves the cursor alone.
   const rail = useDragToScroll<HTMLUListElement>();
 
   useEffect(() => {
+    if (fromPayload) return undefined;
     let cancelled = false;
     categoriesApi
       .getAll()
@@ -74,10 +79,11 @@ export default function CategoryGrid() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fromPayload]);
 
-  const tiles = categories.length
-    ? categories.slice(0, 8).map((category) => ({
+  const source = sharedCategories ?? categories;
+  const tiles = source.length
+    ? source.slice(0, 8).map((category) => ({
         name: category.name,
         slug: category.slug,
         count: category.product_count,
@@ -109,11 +115,14 @@ export default function CategoryGrid() {
         desktop everything still fits. Scroll-snap keeps each circle aligned
         to the gutter when it does overflow.
       */}
+      {/* role="region" removed: it overrides the <ul>'s implicit list role,
+          which axe reads as six <li> elements with no list — the exact
+          «listitem must be contained in a list» violation. A labelled list
+          announces the same grouping without erasing the semantics. */}
       <ul
         ref={rail.ref}
         {...rail.handlers}
         className="mt-5 grid grid-flow-col auto-cols-fr gap-1.5 overflow-x-auto pb-2 sm:flex sm:justify-between sm:gap-3 [scrollbar-width:none]"
-        role="region"
         aria-label="دسته‌بندی‌های محصولات"
       >
         {tiles.map((tile) => (
@@ -128,11 +137,13 @@ export default function CategoryGrid() {
                   return <Icon size={26} aria-hidden="true" strokeWidth={1.6} className="sm:h-9 sm:w-9" />;
                 })()}
               </span>
-              <span className="line-clamp-2 min-h-[2lh] text-[10px] font-bold leading-tight text-slate-800 dark:text-white sm:text-fluid-xs">
+              {/* The fluid steps floor at 12px (index.css); the typed 10px
+                  sizes read under the readable-text rule. */}
+              <span className="line-clamp-2 min-h-[2lh] text-fluid-2xs font-bold leading-tight text-slate-800 dark:text-white">
                 {tile.name}
               </span>
               {tile.count !== undefined && (
-                <span className="-mt-1 text-[10px] leading-tight text-slate-500 dark:text-emerald-300 sm:text-fluid-2xs">
+                <span className="-mt-1 text-fluid-2xs leading-tight text-slate-500 dark:text-emerald-300">
                   {tile.count.toLocaleString('fa-IR')} محصول
                 </span>
               )}

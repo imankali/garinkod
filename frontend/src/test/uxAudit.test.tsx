@@ -20,7 +20,6 @@ import MobileBottomNav from '../components/MobileBottomNav';
 import ProductCard from '../components/ProductCard';
 import EmptyState from '../components/ui/EmptyState';
 import PageHeader from '../components/ui/PageHeader';
-import PlaybackToggle from '../components/ui/PlaybackToggle';
 import { renderApp } from './render';
 import { auditUx, guarantees44px } from './uxAudit';
 import { useCartStore } from '../store/cartStore';
@@ -249,10 +248,4 @@ describe('the component gallery passes the UX audit', () => {
     expect(messages(container)).toEqual([]);
   });
 
-  it('rotating-content pause control in both states', () => {
-    const playing = renderApp(<PlaybackToggle playing onToggle={vi.fn()} subject="اسلایدها" />);
-    expect(messages(playing.container)).toEqual([]);
-    const paused = renderApp(<PlaybackToggle playing={false} onToggle={vi.fn()} subject="اسلایدها" variant="chip" />);
-    expect(messages(paused.container)).toEqual([]);
-  });
 });

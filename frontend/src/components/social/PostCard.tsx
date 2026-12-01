@@ -199,7 +199,7 @@ export default function PostCard({
             not hiding it from the accessibility tree — a hidden focusable element is
             a worse trap than a slightly repetitive label. */}
         <Link to={storeUrl} className="shrink-0" aria-label={`غرفه ${post.storefront_name}`}>
-          <span className="block h-10 w-10 overflow-hidden rounded-full bg-emerald-100 ring-2 ring-emerald-100 dark:ring-emerald-800">
+          <span className="block h-11 w-11 overflow-hidden rounded-full bg-emerald-100 ring-2 ring-emerald-100 dark:ring-emerald-800">
             <img
               src={post.storefront_avatar_url || post.image_url}
               alt=""
@@ -209,9 +209,11 @@ export default function PostCard({
           </span>
         </Link>
         <div className="min-w-0 flex-1">
+          {/* min-h-11: the name row is the card's header tap target and its
+              44px box lines up with the avatar beside it. */}
           <Link
             to={storeUrl}
-            className="flex items-center gap-1 text-fluid-sm font-extrabold text-slate-800 hover:underline dark:text-white"
+            className="flex min-h-11 items-center gap-1 text-fluid-sm font-extrabold text-slate-800 hover:underline dark:text-white"
           >
             <span className="min-w-0 truncate">{post.storefront_name}</span>
             {post.storefront_is_verified && (
@@ -294,7 +296,7 @@ export default function PostCard({
         <button
           type="button"
           onClick={() => openDirect({ storefrontSlug: post.storefront_slug })}
-          className="ms-auto me-1 flex min-h-9 items-center gap-1.5 rounded-xl border border-emerald-200 px-3 text-fluid-2xs font-bold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-800 dark:text-lime-300 dark:hover:bg-emerald-900/50"
+          className="ms-auto me-1 flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200 px-3 text-fluid-2xs font-bold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-800 dark:text-lime-300 dark:hover:bg-emerald-900/50"
         >
           گفتگو با غرفه‌دار
         </button>
@@ -319,7 +321,13 @@ export default function PostCard({
 
         {post.caption && (
           <p className="mt-1 text-fluid-sm leading-6 text-slate-700 dark:text-emerald-50">
-            <Link to={storeUrl} className="font-extrabold text-slate-900 hover:underline dark:text-white">
+            {/* inline-block so the link's own box is a full 24px line — an
+                inline link's rect rides the font metrics (~22px), under the
+                touch-target audit's absolute floor. */}
+            <Link
+              to={storeUrl}
+              className="inline-block font-extrabold leading-6 text-slate-900 hover:underline dark:text-white"
+            >
               {post.storefront_name}
             </Link>{' '}
             {captionIsLong && !expanded ? `${post.caption.slice(0, 140)}… ` : post.caption}
@@ -339,7 +347,7 @@ export default function PostCard({
           <button
             type="button"
             onClick={openCommentsPanel}
-            className="mt-1.5 text-fluid-xs text-slate-400 hover:underline dark:text-emerald-300"
+            className="mt-1.5 inline-flex min-h-11 items-center text-fluid-xs text-slate-400 hover:underline dark:text-emerald-300"
           >
             مشاهده {commentCount.toLocaleString('fa-IR')} دیدگاه
           </button>

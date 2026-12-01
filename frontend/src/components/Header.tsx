@@ -225,6 +225,7 @@ export default function Header({
   const { scrollY } = useScroll();
   const cartCount = useCartStore((state) => state.cart?.total_items || 0);
   const headerRef = useRef<HTMLElement>(null);
+  const lastFlipRef = useRef(0);
 
   // ========================================
   // ارتفاع واقعی هدر را در --header-height منتشر می‌کنیم.
@@ -235,11 +236,15 @@ export default function Header({
     const element = headerRef.current;
     if (!element) return undefined;
 
+    // Only write when the rounded height actually moved: the collapse
+    // animation fires this observer on every frame, and each write to :root
+    // invalidates every rule that reads --header-height.
+    let published = -1;
     const publish = () => {
-      document.documentElement.style.setProperty(
-        "--header-height",
-        `${Math.round(element.getBoundingClientRect().height)}px`,
-      );
+      const height = Math.round(element.getBoundingClientRect().height);
+      if (height === published) return;
+      published = height;
+      document.documentElement.style.setProperty("--header-height", `${height}px`);
     };
     publish();
 
@@ -267,10 +272,31 @@ export default function Header({
   //    اولین اسکرول رو به بالا همه برمی‌گردند. بالای صفحه همیشه هدر کامل است.
   // ========================================
   useMotionValueEvent(scrollY, "change", (latest) => {
-    setScrolled(latest > 60);
+    // Hysteresis, not one threshold: a single 60px switch made the shadow and
+    // the compact logo flicker on every few pixels of trackpad jitter.
+    // Called only on the transition, so a scroll session does not schedule a
+    // state update on every single frame.
+    if (latest > 80 && !scrolled) setScrolled(true);
+    else if (latest < 40 && scrolled) setScrolled(false);
+
     const previous = scrollY.getPrevious() ?? 0;
-    if (latest > previous + 4 && latest > 140) setHeaderCollapsed(true);
-    else if (latest < previous - 4 || latest <= 140) setHeaderCollapsed(false);
+    const delta = latest - previous;
+    // A direction flip only counts once it covers real distance, and at most
+    // one flip per 250ms: momentum scrolling changes sign every few pixels,
+    // which used to collapse and re-expand the aux rows in a burst.
+    const now = performance.now();
+    if (latest <= 140) {
+      if (headerCollapsed) setHeaderCollapsed(false);
+      return;
+    }
+    if (now - lastFlipRef.current < 250) return;
+    if (delta > 16 && !headerCollapsed) {
+      lastFlipRef.current = now;
+      setHeaderCollapsed(true);
+    } else if (delta < -16 && headerCollapsed) {
+      lastFlipRef.current = now;
+      setHeaderCollapsed(false);
+    }
   });
 
   // ========================================
@@ -311,32 +337,29 @@ export default function Header({
           )}
         </AnimatePresence>
 
+        {/* Opaque, not `bg-white/90 backdrop-blur-xl`: a full-width
+            backdrop-filter on a sticky header re-blurs the page under it on
+            every scroll frame, which is the bulk of the scroll jank on
+            Windows. A solid surface costs nothing to composite. */}
         <div
-          className={`relative border-b border-emerald-100/70 bg-white/90 backdrop-blur-xl transition-shadow duration-300 dark:border-emerald-900/50 dark:bg-ink-deep/90 ${
+          className={`relative border-b border-emerald-100/70 bg-white transition-shadow duration-300 dark:border-emerald-900/50 dark:bg-ink-deep ${
             scrolled ? "shadow-lg shadow-emerald-900/8" : ""
           }`}
         >
-          {/* Background Glow — clipped so its blurred box never widens the page. */}
+          {/* Background Glow — clipped so its blurred box never widens the
+              page, and static: a 14s repeating drift kept the compositor busy
+              for as long as the page was open, including while scrolling. */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            <motion.div
-              animate={
-                prefersReducedMotion
-                  ? undefined
-                  : { x: [0, 20, 0], y: [0, -10, 0], opacity: [0.15, 0.3, 0.15] }
-              }
-              transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute -start-10 -top-16 h-40 w-40 rounded-full bg-emerald-200/25 blur-3xl dark:bg-emerald-500/10"
-            />
+            <div className="absolute -start-10 -top-16 h-40 w-40 rounded-full bg-emerald-200/25 blur-3xl dark:bg-emerald-500/10" />
           </div>
 
           {/* ======================================== */}
           {/* Main Row: منو (راست) | لوگو (وسط) | سبد (چپ) */}
           {/* ======================================== */}
-          <div
-            className={`relative mx-auto flex max-w-7xl items-center gap-2 px-[var(--page-gutter)] transition-[padding] duration-300 sm:gap-3 md:gap-4 ${
-              scrolled ? "py-2 sm:py-2.5" : "py-2.5 sm:py-3 md:py-3.5"
-            }`}
-          >
+          {/* One padding at every scroll position. The row used to lose 4px of
+              padding once past 60px, which moved the search field up and pulled
+              the whole page with it — the few-pixel jump while scrolling. */}
+          <div className="relative mx-auto flex max-w-7xl items-center gap-2 px-[var(--page-gutter)] py-2.5 sm:gap-3 sm:py-3 md:gap-4 md:py-3.5">
             {/* Menu Toggle - آیکون morph بین Menu و X */}
             <motion.button
       type="button"
@@ -365,7 +388,10 @@ export default function Header({
 
             {/* Logo — never shrinks the search field on desktop. */}
             <div className="flex flex-1 justify-center sm:justify-start md:flex-none">
-              <Logo compact={scrolled} />
+              {/* Always the full wordmark: the compact mark dropped the text
+                  from the row, so the search field beside it widened by the
+                  wordmark's width the moment the page scrolled. */}
+              <Logo />
             </div>
 
             {/* Search (Desktop) — پهن‌ترین عنصر ردیف هدر.
@@ -424,23 +450,16 @@ export default function Header({
             </div>
           </div>
 
-          {/* Mobile Search — collapses with the header on scroll-down. */}
-          <AnimatePresence initial={false}>
-            {!headerCollapsed && (
-              <motion.div
-                key="mobile-search"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.25, ease: "easeInOut" }}
-                className="relative z-40 overflow-hidden border-t border-emerald-50 px-[var(--page-gutter)] dark:border-emerald-900/50 md:hidden"
-              >
-                <div className="py-2 sm:py-2.5">
-                  <SearchBar variant="mobile" />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Mobile Search — pinned at every scroll position. It used to
+              collapse with the header on scroll-down, which closed the shop's
+              primary control exactly when a scrolling buyer reached for it,
+              and the height animation under a sticky header read as the page
+              jumping. Search is not aux chrome: it stays. */}
+          <div className="relative z-40 border-t border-emerald-50 px-[var(--page-gutter)] dark:border-emerald-900/50 md:hidden">
+            <div className="py-2 sm:py-2.5">
+              <SearchBar variant="mobile" />
+            </div>
+          </div>
 
           {/* Desktop Navigation — same collapse contract as the rows above.
               No `overflow-hidden` on this wrapper: it would clip the nav's

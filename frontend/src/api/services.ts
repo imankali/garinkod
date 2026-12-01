@@ -5,10 +5,23 @@ import type { PaginatedResponse } from '@/types/common';
 import type { LevelRank, AuthResponse, OtpRequestResponse, ProfileResponse, WebPushSubscriptionSummary, ManagementDashboard, ManagementStaffMember, ManagementAuditLog, UserAccount, LevelsSnapshot } from '@/types/user';
 import type { BuyerExperiencesResponse, CatalogIndex, CatalogKind, CatalogLanding, SitePolicies, Product, ProductList, Category, ProductQueryParams, ProductFacets, RatingSummary } from '@/types/shop';
 import type { LegalDocument, LegalIndex, Comment, PlatformFeedbackPayload, StorefrontComplaintPayload, VisualSearchResponse, SiteArticleCard, SiteArticleDetail, FarmService, SitePage, AboutResponse, SiteContactInfo } from '@/types/content';
+import type { HomePayload } from '@/types/home';
 import type { Cart, Order, CheckoutPayload, ServiceRequestPayload, ServiceRequestResult, ProcurementRequestPayload, PaymentProviderOption, PaymentAttempt, ShippingQuote, AffiliateProfile, AffiliateConversion, FinancialLedgerEntry, Coupon, Wallet } from '@/types/commerce';
 import type { Storefront, MarketplaceListing, StorefrontPost, StorefrontPostComment, StorefrontProfile, StorefrontAvailability, StorefrontHighlight, FollowedStorefront } from '@/types/storefront';
 import type { DeskState, DeskRatingReport, ServiceConversationResponse, StorefrontConversation, StorefrontMessage, MessageChannel, InboxResponse } from '@/types/messaging';
 import type { Location, AgriInput, DoseCalculation, AreaUnit, FarmLand, FarmCalendarEvent, FarmConsultationRequest, ConsultantFarmerSummary, ConsultantFarmerDossier } from '@/types/farming';
+
+// ========================================
+// Home API
+// ========================================
+export const homeApi = {
+  /**
+   * The whole shop window — rails, departments, storefronts, marketplace rows,
+   * magazine and stories — in one response.
+   * GET /api/home/
+   */
+  get: () => apiClient.get<HomePayload>('/home/'),
+};
 
 // ========================================
 // Products API

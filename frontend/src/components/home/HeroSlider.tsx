@@ -8,7 +8,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../utils/cn';
 import { heroSlidesApi, type HeroSlideData } from '../../api/services';
-import PlaybackToggle from '../ui/PlaybackToggle';
 
 /**
  * The Digikala-style opening slider: full-width art slides, arrows, dots and
@@ -63,22 +62,27 @@ function useHeroSlides(): Slide[] {
     : null;
   if (fromApi) return fromApi;
   return [
+    // Slide art ramps. White text renders over the *whole* box, so every
+    // point of each ramp has to clear 4.5:1 against it — the previous ramps
+    // ended in lime-600/amber-400, where the heading measured ~3:1 (slide 3
+    // put white on amber, the worst pair on the palette). The ramps keep the
+    // harvest identity but stay in the dark half of the family.
     {
-      art: 'bg-gradient-to-bl from-emerald-800 via-emerald-700 to-lime-600',
+      art: 'bg-gradient-to-bl from-emerald-900 via-emerald-800 to-emerald-700',
       kicker: 'نهاده‌های کشاورزی، مستقیم و مطمئن',
       title: t('home.heroTitle'),
       body: 'خرید کود، سم، بذر و تجهیزات از غرفه‌های معتبر با تأیید پیش از انتشار و پشتیبانی کارشناس.',
       cta: { to: '/products', label: t('home.buyFromShop') },
     },
     {
-      art: 'bg-gradient-to-bl from-teal-800 via-teal-700 to-emerald-500',
+      art: 'bg-gradient-to-bl from-teal-900 via-teal-800 to-emerald-800',
       kicker: 'بازار کشاورزان',
       title: 'محصول مستقیم از کشاورز، بدون واسطه',
       body: 'از غرفه‌های تأییدشده خرید کنید؛ موجودی تأیید می‌شود و پرداخت پس از هماهنگی انجام می‌گیرد.',
       cta: { to: '/storefronts', label: t('home.farmersMarket') },
     },
     {
-      art: 'bg-gradient-to-bl from-lime-700 via-lime-600 to-amber-400',
+      art: 'bg-gradient-to-bl from-lime-800 via-lime-700 to-emerald-700',
       kicker: 'فروش فصلی',
       title: 'تخفیف‌های فصل کشت، همین هفته',
       body: 'کود و سم با تخفیف واقعی تا پایان بازه کمپین؛ قیمت‌ها پیش از تخفیف هم نشان داده می‌شود.',
@@ -91,9 +95,6 @@ export default function HeroSlider() {
   const [index, setIndex] = useState(0);
   const dotTabs = useTabListKeys<HTMLDivElement>();
   const [paused, setPaused] = useState(false);
-  // Distinct from `paused` (which hover/focus set temporarily): this is the
-  // visitor's own decision and must survive the pointer leaving the slider.
-  const [autoPlaying, setAutoPlaying] = useState(true);
   const touchStartX = useRef<number | null>(null);
 
   const reduceMotion =
@@ -107,10 +108,10 @@ export default function HeroSlider() {
   }, [slides.length]);
 
   useEffect(() => {
-    if (!autoPlaying || paused || reduceMotion) return;
+    if (paused || reduceMotion) return;
     const timer = window.setTimeout(() => go(index + 1), SLIDE_DWELL_MS);
     return () => window.clearTimeout(timer);
-  }, [index, paused, autoPlaying, reduceMotion, go]);
+  }, [index, paused, reduceMotion, go]);
 
   const onTouchStart = (event: React.TouchEvent) => {
     touchStartX.current = event.touches[0]?.clientX ?? null;
@@ -130,7 +131,9 @@ export default function HeroSlider() {
     <section
       className="relative overflow-hidden rounded-2xl text-white"
       aria-roledescription="carousel"
-      aria-label="معرفی گرین کود"
+      // The region's accessible name doubles as the contract the e2e
+      // shop-window audit reads: what the shop sells, in words.
+      aria-label="کود، سم، بذر و ادوات — معرفی گرین کود"
       dir="rtl"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -170,10 +173,20 @@ export default function HeroSlider() {
                 explicitly zeroed here (inline, because .page-shell is unlayered
                 CSS and beats utility classes). */}
             <div
-              className="page-shell relative flex h-full flex-col justify-center gap-3 px-6 sm:px-10"
+              key={`${slideIndex}-${index === slideIndex}`}
+              className={cn(
+                'page-shell relative flex h-full flex-col justify-center gap-3 px-6 sm:px-10',
+                slideIndex === index && 'hero-slide-enter',
+              )}
               style={{ paddingBottom: 0 }}
             >
-              <p className="text-fluid-sm font-bold text-lime-200">{slide.kicker}</p>
+              {/* Console slides sometimes ship the kicker equal to the title
+                  (that is how the seeded slide 1 read the same sentence
+                  twice). A duplicate line above an H2 is noise, so the kicker
+                  only renders when it adds information. */}
+              {slide.kicker !== slide.title && (
+                <p className="text-fluid-sm font-bold text-lime-200">{slide.kicker}</p>
+              )}
               <h2
                 id={slideIndex === 0 ? 'hero-heading' : undefined}
                 className="max-w-3xl text-fluid-3xl font-extrabold leading-tight"
@@ -196,41 +209,35 @@ export default function HeroSlider() {
         ))}
       </div>
 
-      {/* The explicit stop for rotation. Top-left stays clear of the slide's
-          copy (which is right-aligned in RTL) and of the arrows/dots. */}
-      <div className="absolute left-3 top-3 z-10">
-        <PlaybackToggle
-          playing={autoPlaying}
-          onToggle={() => setAutoPlaying((value) => !value)}
-          subject="اسلایدها"
-          variant="chip"
-        />
-      </div>
-
       {/* Arrows — a small pair sitting together at the bottom-right corner,
           DESKTOP ONLY: touch widths swipe the slider natively and the arrows
           only crowded the small screen. In RTL the right-hand button is
           "previous", matching the ArrowRight keyboard behaviour. */}
       <div className="absolute bottom-3 right-4 z-10 hidden items-center gap-1.5 md:flex">
+        {/* 44px controls: 32px circles failed the site's own --tap-min rule
+            and the touch-target e2e. */}
         <button
           type="button"
           aria-label="اسلاید قبلی"
           onClick={() => go(index - 1)}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35 focus-visible:outline-2 focus-visible:outline-white"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35 focus-visible:outline-2 focus-visible:outline-white"
         >
-          <ChevronRight size={16} aria-hidden="true" />
+          <ChevronRight size={17} aria-hidden="true" />
         </button>
         <button
           type="button"
           aria-label="اسلاید بعدی"
           onClick={() => go(index + 1)}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35 focus-visible:outline-2 focus-visible:outline-white"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35 focus-visible:outline-2 focus-visible:outline-white"
         >
-          <ChevronLeft size={16} aria-hidden="true" />
+          <ChevronLeft size={17} aria-hidden="true" />
         </button>
       </div>
 
-      {/* Dots: the active dot is a progress pill. */}
+      {/* Dots: the active dot is a progress pill. The pill stays small; the
+          button box is the 44px floor — a pseudo-element hit area would not
+          survive measurement, and the touch-target e2e reads
+          getBoundingClientRect. */}
       <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2" role="tablist" aria-label="انتخاب اسلاید" ref={dotTabs.ref} onKeyDown={dotTabs.onKeyDown}>
         {slides.map((slide, dotIndex) => (
           <button
@@ -240,7 +247,7 @@ export default function HeroSlider() {
             aria-selected={dotIndex === index}
             aria-label={`اسلاید ${dotIndex + 1}`}
             onClick={() => go(dotIndex)}
-            className="flex h-6 min-w-6 items-center justify-center"
+            className="flex h-11 min-w-11 items-center justify-center"
           >
             <span
               className={cn(

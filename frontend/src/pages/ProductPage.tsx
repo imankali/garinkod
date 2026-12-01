@@ -500,7 +500,7 @@ export default function ProductPage() {
             {priceOnRequest ? (
               <div className="mt-5 flex flex-wrap gap-2">
                 {whatsappDraft && (
-                  <a href={whatsappDraft} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-emerald-600 to-lime-500 px-5 text-sm font-bold text-white shadow-md">
+                  <a href={whatsappDraft} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-gradient-accent px-5 text-sm font-bold text-white shadow-md">
                     <Send size={18} />
                     استعلام قیمت در واتساپ
                   </a>
@@ -523,7 +523,7 @@ export default function ProductPage() {
                   selectedPackage?.id ?? null,
                 )}
                 disabled={!product.is_in_stock || !packageInStock}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-emerald-600 to-lime-500 px-5 py-3 text-sm font-bold text-white shadow-md transition hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-gradient-accent px-5 py-3 text-sm font-bold text-white shadow-md transition hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ShoppingCart size={18} />
                 {product.is_in_stock && packageInStock ? "افزودن به سبد خرید" : "از این بسته‌بندی موجود نیست"}
@@ -798,7 +798,7 @@ export default function ProductPage() {
           role="region"
           aria-label="محصولات مشابه، قابل پیمایش افقی"
         >
-          {similar.map((item) => <div key={item.id} className="w-44 shrink-0 snap-start sm:w-52"><SimilarCard product={item} /></div>)}
+          {similar.map((item) => <div key={item.id} className="rail-card"><SimilarCard product={item} /></div>)}
         </div>
       </section>
     )}</div>
@@ -822,7 +822,10 @@ function useIntersectionOnce(ref: React.RefObject<Element | null>) {
 
 function ProductPageSkeleton() {
   const block = "animate-pulse rounded-xl bg-slate-100 dark:bg-emerald-900/60";
-  return <div className="mx-auto max-w-7xl px-[var(--page-gutter)] py-8 md:py-12" aria-busy="true" aria-label="در حال بارگذاری محصول">
+  // role="status" + sr-only text instead of aria-label on a bare <div>: a
+  // generic element may not carry a label (axe aria-prohibited-attr), and a
+  // status region must announce itself to be of any use.
+  return <div className="mx-auto max-w-7xl px-[var(--page-gutter)] py-8 md:py-12" aria-busy="true" role="status"><span className="sr-only">در حال بارگذاری محصول</span>
     <div className={`mb-7 h-11 w-40 ${block}`} />
     <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_320px]">
       <article className="grid gap-8 rounded-3xl border border-slate-100 bg-white p-5 md:grid-cols-2 md:p-8 dark:border-emerald-900 dark:bg-emerald-950">

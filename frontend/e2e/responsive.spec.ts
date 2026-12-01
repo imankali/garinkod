@@ -43,9 +43,29 @@ for (const breakpoint of BREAKPOINTS) {
         await page.goto(target.path);
         await page.waitForLoadState('networkidle');
 
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        );
+        // scrollWidth alone lies on this layout: the document clamps
+        // horizontal overflow with `overflow-x: clip` (index.css), and Chrome
+        // still reports clipped layout overflow — the scrollable overflow of
+        // internal RTL rails — in scrollWidth even though no scroll is
+        // possible. The experience under audit is "the user cannot scroll the
+        // page sideways", so try to scroll and measure how far the viewport
+        // actually moved; scrollWidth is only trusted where overflow is not
+        // clipped.
+        const result = await page.evaluate(() => {
+          const html = document.documentElement;
+          const clipped = /clip|hidden/.test(getComputedStyle(html).overflowX);
+          if (!clipped) {
+            return { scrollable: html.scrollWidth - html.clientWidth, moved: null as number | null };
+          }
+          const before = window.scrollX;
+          window.scrollTo(before + 50_000, 0);
+          const afterRight = window.scrollX;
+          window.scrollTo(before - 50_000, 0);
+          const afterLeft = window.scrollX;
+          window.scrollTo(before, 0);
+          return { scrollable: 0, moved: Math.max(Math.abs(afterRight - before), Math.abs(afterLeft - before)) };
+        });
+        const overflow = result.moved ?? result.scrollable;
         expect(
           overflow,
           `${target.path} overflows horizontally by ${overflow}px`,

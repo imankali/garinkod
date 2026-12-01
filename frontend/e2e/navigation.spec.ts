@@ -141,6 +141,9 @@ test.describe('touch targets', () => {
             if (style.display === 'none' || style.visibility === 'hidden') return false;
             return (element as HTMLElement).offsetParent !== null;
           })
+          // The React Query devtools launcher is a dev-only overlay injected
+          // outside the app's DOM; it is not in any production build.
+          .filter((element) => !element.closest('.tsqd-parent-container'))
           .map((element) => {
             const rect = element.getBoundingClientRect();
             const parent = element.parentElement;

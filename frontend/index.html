@@ -31,9 +31,15 @@
     <meta property="og:image" content="https://garinkood.ir/images/hero-farm.jpg" />
     <meta name="twitter:image" content="https://garinkood.ir/images/hero-farm.jpg" />
 
-    <link rel="preconnect" href="https://cdn.fontcdn.ir" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link href="https://cdn.fontcdn.ir/Font/Persian/Vazirmatn/Vazirmatn.css" rel="stylesheet" />
+    <!--
+      Vazirmatn is served from this origin (public/fonts) instead of a
+      third-party stylesheet: the CDN file was a render-blocking request to
+      another domain that then pulled eight separate weight files. One
+      variable woff2 replaces all of them, and `preload` starts the download
+      before the CSS that references it has been parsed.
+    -->
+    <link rel="preload" href="/fonts/vazirmatn-variable.woff2" as="font" type="font/woff2" crossorigin />
 
     <title>گرین کود | فروشگاه تخصصی نهاده‌های کشاورزی</title>
 

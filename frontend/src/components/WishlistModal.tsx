@@ -95,7 +95,7 @@ export default function WishlistModal({
                 </p>
                 <button type="button"
                   onClick={onClose}
-                  className="mt-6 rounded-xl bg-gradient-to-r from-emerald-600 to-lime-500 px-6 py-3 text-sm font-bold text-white shadow-lg hover:shadow-xl transition-shadow"
+                  className="mt-6 rounded-xl bg-brand-gradient-accent px-6 py-3 text-sm font-bold text-white shadow-lg hover:shadow-xl transition-shadow"
                 >
                   مشاهده محصولات
                 </button>

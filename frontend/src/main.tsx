@@ -119,7 +119,7 @@ class ErrorBoundary extends (await import("react")).Component<
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button type="button"
                 onClick={() => window.location.reload()}
-                className="rounded-xl bg-gradient-to-r from-emerald-600 to-lime-500 px-6 py-3 text-sm font-bold text-white shadow-lg"
+                className="rounded-xl bg-brand-gradient-accent px-6 py-3 text-sm font-bold text-white shadow-lg"
               >
                 بازخوانی صفحه
               </button>

@@ -25,6 +25,7 @@ import SkeletonCard from '../ui/SkeletonCard';
 import { useTranslation } from '../../i18n';
 import { cn } from '../../utils/cn';
 import type { MarketplaceListing } from '@/types/storefront';
+import { useHomeData } from './HomeData';
 
 /** Five per row, matching the storefronts page's curated sections. */
 const RAIL_SIZE = 5;
@@ -78,10 +79,23 @@ export default function StorefrontAds() {
 
 function AdRail({ rail }: { rail: Rail }) {
   const { t } = useTranslation();
+  const home = useHomeData();
+  const fromPayload = home?.fromPayload ?? false;
+  // The three curated rows are part of the home payload; keep the fetch as the
+  // fallback for any other placement.
+  const sharedListings = home?.payload?.listings[
+    rail.key as 'bestsellers' | 'discounted' | 'newest'
+  ];
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
   const [loading, setLoading] = useState(true);
+  const items = sharedListings ?? listings;
+  const isLoadingRail = fromPayload ? !sharedListings : loading;
 
   useEffect(() => {
+    if (fromPayload) {
+      setLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     setLoading(true);
     agricultureApi
@@ -102,9 +116,9 @@ function AdRail({ rail }: { rail: Rail }) {
     // a rail that re-fetched on every parent render would jitter while someone
     // is mid-swipe.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rail.key, rail.params.ordering, rail.params.has_discount]);
+  }, [rail.key, rail.params.ordering, rail.params.has_discount, fromPayload]);
 
-  if (!loading && listings.length === 0) return null;
+  if (!isLoadingRail && items.length === 0) return null;
 
   const Icon = rail.icon;
 
@@ -126,7 +140,7 @@ function AdRail({ rail }: { rail: Rail }) {
         </Link>
       </div>
 
-      {loading ? (
+      {isLoadingRail ? (
         <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
           {Array.from({ length: RAIL_SIZE }).map((_, index) => (
             <li key={index} aria-label={t('common.loading')}>
@@ -136,7 +150,7 @@ function AdRail({ rail }: { rail: Rail }) {
         </ul>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
-          {listings.map((listing, index) => (
+          {items.map((listing, index) => (
             <li key={listing.id}>
               <MarketplaceListingCard listing={listing} index={index} variant={rail.variant} />
             </li>

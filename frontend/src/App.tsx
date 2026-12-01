@@ -37,6 +37,7 @@ import ServiceShortcuts from "./components/home/ServiceShortcuts";
 import CategoryGrid from "./components/home/CategoryGrid";
 import FeaturedStorefronts from "./components/home/FeaturedStorefronts";
 import StorefrontAds from "./components/home/StorefrontAds";
+import { HomeDataProvider } from "./components/home/HomeData";
 
 import RouteSeo from "./components/RouteSeo";
 
@@ -391,6 +392,7 @@ export default function App() {
               <Route
                 path="/"
                 element={
+                  <HomeDataProvider>
                   <>
                     <h1 className="sr-only">گرین کود، فروشگاه تخصصی نهاده‌های کشاورزی</h1>
 
@@ -517,6 +519,7 @@ export default function App() {
                     {/* AgriCalculator */}
                     <AgriCalculator onAddToCart={handleAddToCart} />
                   </>
+                  </HomeDataProvider>
                 }
               />
 

@@ -19,8 +19,7 @@
 //    inverted to everyone who tried it, so the sign is fixed here once.
 // 5. Releasing a flick glides to a stop (momentum) instead of freezing.
 // 6. The rail marks its own overflow (`data-overflow`, `data-edge-*`) so CSS
-//    can fade the cut-off edge and show the grab cursor only when there is
-//    something left to drag.
+//    can show the grab cursor only when there is something left to drag.
 
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
@@ -264,8 +263,8 @@ export function useDragToScroll<T extends HTMLElement>(
     event.preventDefault();
   };
 
-  // Overflow markers: `data-overflow` gates the grab cursor, and the edge
-  // flags drive the CSS fades that reveal there is more content.
+  // Overflow markers: `data-overflow` gates the grab cursor; the edge flags
+  // report which side still has content left to scroll to.
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;

@@ -267,7 +267,7 @@ function productOrderCeiling(item: CartItem): number {
             {/* Header */}
             {/* ======================================== */}
             {/* shrink-0: a squeezed header used to clip its trust strip mid-line. */}
-            <div className="relative shrink-0 overflow-hidden bg-gradient-to-l from-emerald-600 to-lime-500 px-5 py-4 text-white sm:py-5">
+            <div className="relative shrink-0 overflow-hidden bg-brand-gradient-accent px-5 py-4 text-white sm:py-5">
               <div className="relative flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 backdrop-blur">
@@ -383,7 +383,7 @@ function productOrderCeiling(item: CartItem): number {
                     }}
                     whileHover={reduceMotion ? undefined : { y: -4 }}
                     whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-                    className="rounded-2xl bg-gradient-to-r from-emerald-600 to-lime-500 px-6 py-3 text-sm font-bold text-white shadow-lg"
+                    className="rounded-2xl bg-brand-gradient-accent px-6 py-3 text-sm font-bold text-white shadow-lg"
                   >
                     مشاهده محصولات
                   </motion.button>
@@ -686,7 +686,7 @@ function productOrderCeiling(item: CartItem): number {
                   href="/checkout"
                   whileHover={reduceMotion ? undefined : { y: -4 }}
                   whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-                  className="group relative block w-full overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-lime-500 py-4 text-center text-sm font-bold text-white shadow-lg shadow-emerald-200"
+                  className="group relative block w-full overflow-hidden rounded-2xl bg-brand-gradient-accent py-4 text-center text-sm font-bold text-white shadow-lg shadow-emerald-200"
                 >
                   <span className="absolute inset-0 -translate-x-full bg-gradient-to-l from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                   <span className="relative z-10 flex items-center justify-center gap-2">

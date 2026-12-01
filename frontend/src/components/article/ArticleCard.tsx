@@ -7,6 +7,8 @@
 import { Link } from 'react-router';
 import { CalendarDays, Clock3, Sprout } from 'lucide-react';
 
+import Tilt3D from '../motion/Tilt3D';
+
 import type { SiteArticleCard } from '@/types/content';
 import { cn } from '../../utils/cn';
 
@@ -63,6 +65,7 @@ export default function ArticleCard({
   }
 
   return (
+    <Tilt3D className="h-full">
     <Link
       to={articleHref(article)}
       className={cn(
@@ -107,5 +110,6 @@ export default function ArticleCard({
         </div>
       </div>
     </Link>
+    </Tilt3D>
   );
 }

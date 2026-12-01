@@ -249,7 +249,7 @@ function LandingProduct({
             type="button"
             onClick={() => void add()}
             disabled={!product.is_in_stock}
-            className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-gradient-to-l from-emerald-600 to-lime-500 px-4 text-fluid-xs font-bold text-white disabled:opacity-50"
+            className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand-gradient-accent px-4 text-fluid-xs font-bold text-white disabled:opacity-50"
           >
             <ShoppingCart size={15} />
             افزودن

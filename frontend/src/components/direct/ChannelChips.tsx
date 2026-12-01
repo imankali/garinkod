@@ -35,7 +35,7 @@ export default function ChannelChips({
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   // Mouse drag-to-scroll, momentum and click suppression come from the shared
-  // rail hook; it also paints the edge fade through data-overflow/edge flags.
+  // rail hook; it also flags overflow and the live edges via data-* attributes.
   // `focusable: false` keeps the tablist out of the tab order; the chips
   // themselves are the tab stops, and each focused chip scrolls into view.
   const scrollerDrag = useDragToScroll<HTMLDivElement>(scrollerRef, { focusable: false });

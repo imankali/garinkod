@@ -9,6 +9,7 @@ import type { Storefront, StorefrontPost } from '@/types/storefront';
 import { parseApiError } from '../api/errors';
 import { cn } from '../utils/cn';
 import StoryViewer from './social/StoryViewer';
+import Tilt3D from './motion/Tilt3D';
 
 /**
  * One غرفه in a grid — the card the storefronts directory and the home page's
@@ -92,6 +93,7 @@ export default function StorefrontCard({ storefront }: { storefront: Storefront 
 
   return (
     <>
+    <Tilt3D className="h-full">
       <article className="flex h-full flex-col rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:border-emerald-300 hover:shadow-md dark:border-emerald-900 dark:bg-emerald-950/40">
         <div className="flex items-center gap-3">
           <button
@@ -213,6 +215,7 @@ export default function StorefrontCard({ storefront }: { storefront: Storefront 
           </button>
         )}
       </article>
+    </Tilt3D>
 
       {viewerOpen && stories.length > 0 && (
         <StoryViewer

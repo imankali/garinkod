@@ -59,7 +59,11 @@ export default function ProductCard({
     whileInView: { opacity: 1 },
     viewport: { once: true, amount: 0.1 },
   };
-  const desktopHover = reduceMotion ? undefined : { y: -4 };
+  // 3D hover depth: the card tips a hair toward the reader instead of just
+  // sliding up. 2deg + perspective on the grid wrapper is the largest value
+  // that does not visually clip the badge row at 320px. Off under reduced
+  // motion, same as every other hover on the site.
+  const desktopHover = reduceMotion ? undefined : { y: -4, rotateX: 2, scale: 1.01 };
 
   // Loading contract: identical outer geometry, zero layout shift on swap-in.
   // This component holds no hooks, so an early return is safe.
@@ -82,6 +86,9 @@ export default function ProductCard({
       viewport={{ once: true, margin: "-80px" }}
       transition={reduceMotion ? undefined : { delay: Math.min(index * 0.04, 0.2), duration: 0.35 }}
       whileHover={desktopHover}
+      // framer's own perspective flag — makes the rotateX in whileHover read
+      // as a plane tipping instead of a vertical squash.
+      style={{ transformPerspective: 900 }}
       className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm transition-shadow duration-300 hover:shadow-xl hover:shadow-emerald-900/10 dark:border-emerald-900/40 dark:bg-ink"
     >
       {/* ======================================== */}
@@ -115,7 +122,7 @@ export default function ProductCard({
           whileHover={reduceMotion ? undefined : { scale: 1.08 }}
           whileTap={reduceMotion ? undefined : { scale: 0.97 }}
           transition={TACTILE}
-          className={`tap-target flex h-9 w-9 items-center justify-center rounded-full shadow-md backdrop-blur transition-colors ${
+          className={`tap-target flex h-11 w-11 items-center justify-center rounded-full shadow-md backdrop-blur transition-colors ${
             isWishlisted ? "bg-rose-500 text-white" : "bg-white/90 text-slate-400 hover:text-rose-500"
           }`}
           aria-label={isWishlisted ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
@@ -215,7 +222,7 @@ export default function ProductCard({
             onQuickView(product);
           }}
           tabIndex={-1}
-          className="pointer-events-none absolute inset-x-2 bottom-2 z-[2] hidden translate-y-2 items-center justify-center gap-1 rounded-lg bg-white/95 py-2 text-[11px] font-bold text-slate-700 opacity-0 shadow-lg backdrop-blur transition-all duration-300 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 [@media(hover:hover)]:flex"
+          className="pointer-events-none absolute inset-x-2 bottom-2 z-[2] hidden translate-y-2 items-center justify-center gap-1 rounded-lg bg-white/95 min-h-11 py-2 text-fluid-2xs font-bold text-slate-700 opacity-0 shadow-lg backdrop-blur transition-all duration-300 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 [@media(hover:hover)]:flex"
           aria-label="نمای سریع محصول"
         >
           <Eye size={14} /> نمای سریع
@@ -239,7 +246,7 @@ export default function ProductCard({
               href={productUrl}
               // The stretched link makes the whole card tappable, which is the
               // real target on a phone rather than the two-line title itself.
-              className="line-clamp-2 min-h-10 py-0.5 leading-5 transition-colors before:absolute before:inset-0 before:z-[1] before:content-[''] hover:text-green-700"
+              className="line-clamp-2 min-h-11 py-0.5 leading-5 transition-colors before:absolute before:inset-0 before:z-[1] before:content-[''] hover:text-green-700"
             >
               {product.name}
             </a>
@@ -247,7 +254,7 @@ export default function ProductCard({
             <button
               type="button"
               onClick={() => onQuickView(product)}
-              className="line-clamp-2 min-h-10 py-0.5 text-start leading-5 transition-colors hover:text-green-700"
+              className="line-clamp-2 min-h-11 py-0.5 text-start leading-5 transition-colors hover:text-green-700"
             >
               {product.name}
             </button>
@@ -301,7 +308,7 @@ export default function ProductCard({
             whileHover={!reduceMotion && product.inStock ? { y: -4 } : undefined}
             whileTap={!reduceMotion && product.inStock ? { scale: 0.97 } : undefined}
             transition={TACTILE}
-            className="tap-target flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg bg-brand-gradient-accent px-1.5 text-fluid-2xs font-bold text-white shadow-md transition-shadow hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 sm:text-fluid-xs"
+            className="tap-target flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg bg-brand-gradient-accent px-1.5 text-fluid-2xs font-bold text-white shadow-md transition-shadow hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 sm:text-fluid-xs"
           >
             <ShoppingCart size={13} aria-hidden="true" className="shrink-0" />
             {/* The short label keeps the button on one line in narrow grid
@@ -327,7 +334,7 @@ export default function ProductCard({
             whileTap={!reduceMotion && compareInteractive ? { scale: 0.97 } : undefined}
             transition={TACTILE}
             title={isComparing ? "حذف از مقایسه" : "افزودن به مقایسه"}
-            className={`tap-target flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-30 dark:border-emerald-700 ${
+            className={`tap-target flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-30 dark:border-emerald-700 ${
               isComparing
                 ? "border-green-700 bg-emerald-50 text-green-700 dark:bg-emerald-900 dark:text-lime-300"
                 : "border-slate-200 text-slate-400 hover:text-green-700 dark:text-emerald-400"

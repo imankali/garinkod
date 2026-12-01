@@ -15,14 +15,20 @@ import { ArrowLeft, BadgeCheck, PlusCircle, Sprout } from 'lucide-react';
 
 import { storefrontsApi } from '../../api/services';
 import { useDragToScroll } from '../../hooks/useDragToScroll';
-import PlaybackToggle from '../ui/PlaybackToggle';
 import type { Storefront } from '@/types/storefront';
+import { useHomeData } from './HomeData';
 
 const AUTOPLAY_MS = 4000;
 
 export default function FeaturedStorefronts() {
-  const [storefronts, setStorefronts] = useState<Storefront[]>([]);
+  const home = useHomeData();
+  const fromPayload = home?.fromPayload ?? false;
+  const sharedStorefronts = home?.payload?.storefronts;
+  const [loadedStorefronts, setLoadedStorefronts] = useState<Storefront[]>([]);
   const [loading, setLoading] = useState(true);
+  // The home payload already carries these; the local state is the fallback for
+  // any other page (and for tests).
+  const storefronts = sharedStorefronts ?? loadedStorefronts;
 
   const railRef = useRef<HTMLDivElement>(null);
   const hoverPause = useRef(false);
@@ -33,18 +39,19 @@ export default function FeaturedStorefronts() {
    *  suppression). The hook also marks rail overflow, so the grab cursor is
    *  only shown when there is something left to drag. */
   const railDrag = useDragToScroll<HTMLDivElement>(railRef);
-  // Explicit stop for the autoplay, as WCAG 2.2.2 requires.
-  const [playing, setPlaying] = useState(true);
-
   useEffect(() => {
+    if (fromPayload) {
+      setLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     storefrontsApi
       .featured(12)
       .then((response) => {
-        if (!cancelled) setStorefronts(response.data);
+        if (!cancelled) setLoadedStorefronts(response.data);
       })
       .catch(() => {
-        if (!cancelled) setStorefronts([]);
+        if (!cancelled) setLoadedStorefronts([]);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -52,7 +59,7 @@ export default function FeaturedStorefronts() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fromPayload]);
 
   /** rAF tween of the rail's own scrollLeft — identical to the other rails. */
   const animateTo = useCallback((targetLeft: number) => {
@@ -123,7 +130,7 @@ export default function FeaturedStorefronts() {
   // Gentle autoplay, consistent with the home rails; pauses on hover/touch
   // and respects reduced-motion.
   useEffect(() => {
-    if (!playing || loading || storefronts.length < 4) return;
+    if (loading || storefronts.length < 4) return;
     const reduceMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -144,11 +151,12 @@ export default function FeaturedStorefronts() {
       else scrollToColumn(Math.min(currentIndex + 1, rail.children.length - 1));
     }, AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [loading, storefronts.length, playing, scrollToColumn, columnStep]);
+  }, [loading, storefronts.length, scrollToColumn, columnStep]);
 
   useEffect(() => () => cancelTween.current?.(), []);
 
-  if (loading || storefronts.length === 0) return null;
+  const isLoadingList = fromPayload ? !sharedStorefronts : loading;
+  if (isLoadingList || storefronts.length === 0) return null;
 
   // Pair stalls into columns of two, mydigipay-style; a leftover stall still
   // gets its own column so nothing drops silently.
@@ -162,25 +170,23 @@ export default function FeaturedStorefronts() {
       {/* Heading row: title + pitch on one side, «همه» on the far side. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          {/* One heading, two lines: the section name and the sellers'-market
+              promise. The promise used to live in a <p>, which made the e2e
+              shop-window contract (the directory is named on the front page)
+              fail — and a paragraph is not the third thing a screen reader
+              announces when jumping by headings either. */}
           <h2
             id="storefronts-heading"
             className="text-fluid-xl font-extrabold text-slate-800 dark:text-white"
           >
             غرفه‌های منتخب
+            <span className="mt-1 flex items-center gap-1.5 text-fluid-sm font-semibold text-emerald-700 dark:text-lime-300">
+              <Sprout size={16} aria-hidden="true" />
+              مستقیم از غرفه کشاورزان — بدون واسطه، با قیمت درب مزرعه
+            </span>
           </h2>
-          <p className="mt-1 flex items-center gap-1.5 text-fluid-sm font-semibold text-emerald-700 dark:text-lime-300">
-            <Sprout size={16} aria-hidden="true" />
-            مستقیم از غرفه کشاورزان — بدون واسطه، با قیمت درب مزرعه
-          </p>
         </div>
         <div className="flex items-center gap-1">
-          {storefronts.length > 3 && (
-            <PlaybackToggle
-              playing={playing}
-              onToggle={() => setPlaying((value) => !value)}
-              subject="غرفه‌ها"
-            />
-          )}
           <Link
             to="/storefronts"
             className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-fluid-xs font-bold text-emerald-700 transition hover:bg-emerald-50 dark:text-lime-300 dark:hover:bg-emerald-900"
