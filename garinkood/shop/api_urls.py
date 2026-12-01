@@ -1,8 +1,8 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import (
-    api_views, catalog_views, content_views, desk_views, farm_views, marketplace_views, ops_views,
-    reference_views, studio_content_views,
+    api_views, catalog_views, content_views, desk_views, farm_views, home_views, marketplace_views,
+    ops_views, reference_views, studio_content_views,
 )
 from .messaging.webhooks import whatsapp_webhook
 
@@ -39,6 +39,9 @@ router.register(r'management/content/hero-slides', studio_content_views.HeroSlid
 urlpatterns = [
     # API Routes (از Router)
     path('', include(router.urls)),
+    # The home shop window in one response: rails, departments, storefronts,
+    # marketplace rows, magazine and stories. One request instead of eighteen.
+    path('home/', home_views.home_payload, name='api_home'),
     path(
         'management/content/options/',
         studio_content_views.StudioOptionsView.as_view({'get': 'list'}),
@@ -52,6 +55,9 @@ urlpatterns = [
     path('auth/otp/verify/', api_views.verify_login_otp_view, name='api_otp_verify'),
     path('auth/logout/', api_views.logout_view, name='api_logout'),
     path('auth/session/', api_views.auth_session, name='api_auth_session'),
+    # Ask for the CSRF cookie at boot; public catalogue GETs no longer carry it
+    # because a Set-Cookie makes them uncacheable for shared caches.
+    path('auth/csrf/', api_views.csrf_token, name='api_csrf_token'),
     path('levels/', api_views.access_levels, name='api_levels'),
 
     # Signed official-provider callbacks (no browser/session authentication).

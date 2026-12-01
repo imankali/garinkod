@@ -57,7 +57,14 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Response hook runs last on purpose: cache headers are decided after the
+    # session, CSRF middleware and compression have had their say. See
+    # garinkood/middleware.py.
+    "garinkood.middleware.ApiCachePolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Below WhiteNoise: static files are precompressed at build time and never
+    # enter this chain, while API JSON does.
+    "garinkood.middleware.BrotliGZipMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -154,6 +161,26 @@ else:
             "LOCATION": "garinkood-local",
         }
     }
+
+# --- HTTP cache policy and on-the-fly compression --------------------------
+# The public read-only catalogue is byte-identical for every visitor, so a
+# shared cache (CDN or reverse proxy) may hold it briefly. The window is short
+# on purpose: price and stock are in these payloads, and a stale "in stock" is
+# worse than a cache miss. Everything per-visitor under /api/ is sent
+# ``private, no-store`` by ApiCachePolicyMiddleware regardless of these values.
+API_PUBLIC_CACHE_MAX_AGE = config("API_PUBLIC_CACHE_MAX_AGE", default=30, cast=int)
+API_PUBLIC_CACHE_S_MAX_AGE = config("API_PUBLIC_CACHE_S_MAX_AGE", default=120, cast=int)
+API_PUBLIC_CACHE_STALE_WHILE_REVALIDATE = config(
+    "API_PUBLIC_CACHE_STALE_WHILE_REVALIDATE", default=60, cast=int
+)
+
+# Compression for dynamic responses. A reverse proxy may compress first; this
+# keeps the win when it does not, and is the only layer that can serve brotli
+# for API JSON (WhiteNoise precompresses static files only). Quality 5 is the
+# on-the-fly compromise; 11 is for files written once at build time.
+COMPRESSION_ENABLED = config("COMPRESSION_ENABLED", default=True, cast=bool)
+COMPRESSION_MIN_LENGTH = config("COMPRESSION_MIN_LENGTH", default=500, cast=int)
+COMPRESSION_BROTLI_QUALITY = config("COMPRESSION_BROTLI_QUALITY", default=5, cast=int)
 
 # Throttling is disabled by default under the test runner so unrelated tests do
 # not exhaust one another's rate budgets; see shop/test_runner.py.

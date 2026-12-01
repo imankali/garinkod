@@ -73,12 +73,19 @@ class CsrfCookieIssuedTests(TestCase):
     with nothing but what the server itself returned.
     """
 
-    def test_a_plain_get_issues_the_csrf_cookie(self):
+    def test_the_explicit_endpoint_issues_the_csrf_cookie(self):
+        # The SPA asks once at boot. The server used to plant the cookie on every
+        # response, including anonymous catalogue GETs, and that Set-Cookie is
+        # what made the catalogue impossible to store in a shared cache.
         client = APIClient(enforce_csrf_checks=True)
-        response = client.get("/api/auth/session/")
-        # 401 is the honest answer for a visitor who has no session; what matters
-        # is that the response still carries the token the page has to echo back.
+        response = client.get("/api/auth/csrf/")
+        self.assertEqual(response.status_code, 200)
         self.assertIn(settings.CSRF_COOKIE_NAME, response.cookies, response.content)
+
+    def test_a_public_catalogue_get_does_not_issue_it(self):
+        client = APIClient(enforce_csrf_checks=True)
+        response = client.get("/api/products/")
+        self.assertNotIn(settings.CSRF_COOKIE_NAME, response.cookies)
 
     def test_a_signed_in_browser_can_write_using_only_cookies_the_server_gave_it(self):
         client = APIClient(enforce_csrf_checks=True)
@@ -125,6 +132,9 @@ class ApiPermissionPolicyTests(TestCase):
         "site_contact",
         "site_about",
         "catalog_index",
+        "home_payload",
+        "HeroSlideViewSet",
+        "csrf_token",
         "buyer_experiences",
         "site_policies",
         "legal_index",

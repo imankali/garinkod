@@ -16,6 +16,7 @@ from rest_framework import permissions
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 
+from .caching import public_cached
 from .models import (
     BrandPartner, Category, Comment, OrderItem, Product, ReturnPolicySettings,
     SiteArticle, SubCategory, Tag,
@@ -309,7 +310,7 @@ def catalog_landing(request, kind: str, slug: str):
         data = None
     if data is None:
         return Response({'detail': 'چنین صفحه‌ای در فهرست نداریم.'}, status=404)
-    return Response(data)
+    return public_cached(Response(data))
 
 
 @documented_api
@@ -336,7 +337,7 @@ def catalog_index(request):
         .annotate(total=Count('id'))
         .order_by('-total', 'brand')[:60]
     )
-    return Response({
+    return public_cached(Response({
         # One card shape for every group in the site, so a footer tile, a landing
         # page and the brand index can share one renderer.
         'categories': [
@@ -380,7 +381,7 @@ def catalog_index(request):
             }
             for row in brands
         ],
-    })
+    }))
 
 
 @documented_api
@@ -425,7 +426,7 @@ def buyer_experiences(request):
         mode, rows = 'open', list(
             reviews.filter(rating__gte=4).order_by('-helpful_count', '-created')[:24]
         )
-    return Response({
+    return public_cached(Response({
         'mode': mode,
         'total': reviews.filter(rating__isnull=False).count(),
         'items': [
@@ -449,7 +450,7 @@ def buyer_experiences(request):
             }
             for row in rows
         ],
-    })
+    }))
 
 
 @documented_api
@@ -457,4 +458,4 @@ def buyer_experiences(request):
 @permission_classes([permissions.AllowAny])
 def site_policies(request):
     """The shop's own return and express-delivery settings, as configured."""
-    return Response(policy_payload())
+    return public_cached(Response(policy_payload()))

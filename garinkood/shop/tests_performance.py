@@ -12,6 +12,48 @@ User = get_user_model()
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
+class HomePayloadTests(TestCase):
+    """The home shop window arrives in one response, with the same rows the
+    individual endpoints would have served."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(username="home-payload-user", password="x")
+        self.category = Category.objects.create(name="کود", slug="home-payload-fertilizer")
+        for index in range(12):
+            Product.objects.create(
+                category=self.category,
+                author=self.user,
+                title=f"محصول آزمون {index}",
+                slug=f"home-payload-{index}",
+                price=1000 + index,
+                stock=5,
+                status="published",
+                sales_count=index,
+                discount_percent=10 if index % 2 else 0,
+            )
+
+    def test_one_request_carries_every_home_shelf(self):
+        response = self.client.get("/api/home/")
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.data
+        self.assertEqual(
+            set(payload),
+            {"categories", "products", "storefronts", "listings", "articles", "stories"},
+        )
+        # Same ranking and same size as /api/products/?ordering=-sales_count&page_size=10.
+        self.assertEqual(len(payload["products"]["best_sellers"]["results"]), 10)
+        self.assertEqual(payload["products"]["best_sellers"]["results"][0]["slug"], "home-payload-11")
+        # The flash-deal rail is the discounted subset, counted server-side.
+        self.assertEqual(payload["products"]["amazing_offers"]["count"], 6)
+        # The department rail is the same query /api/products/?category= would run.
+        section = payload["products"]["by_category"][self.category.slug]
+        self.assertEqual(section["count"], 12)
+        self.assertEqual(len(section["results"]), 8)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
 class CommentQueryBudgetTests(TestCase):
     def test_ten_comments_with_replies_serialize_in_two_queries(self):
         user = User.objects.create_user(username="comment-query-user", password="x")

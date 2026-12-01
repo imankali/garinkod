@@ -8,6 +8,7 @@ from threading import Lock
 from uuid import UUID
 
 from .schema import documented_api
+from .caching import PublicCacheMixin
 from django.conf import settings
 from django.db.models import Avg, Count, Exists, F, Max, OuterRef, Prefetch, Q, Sum
 from django.contrib.postgres.search import SearchQuery, SearchVector
@@ -19,6 +20,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import Group, Permission, User
 from django.db import IntegrityError, connection, transaction
 from django.http import HttpResponseRedirect
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
@@ -360,6 +362,21 @@ def logout_view(request):
 
 @documented_api
 @api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def csrf_token(request):
+    """Hand the SPA the CSRF token explicitly, instead of on every GET.
+
+    The catalogue is served ``public`` and must not carry ``Set-Cookie``, so the
+    middleware no longer plants a token on anonymous safe requests. A browser
+    that is about to write asks here once at boot; a browser that is already
+    signed in keeps receiving the cookie on every response, because the auth
+    cookie it presents is exactly the reason the token is needed.
+    """
+    return Response({'csrf_token': get_token(request)})
+
+
+@documented_api
+@api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def auth_session(request):
     account = getattr(request.user, 'account', None)
@@ -372,7 +389,7 @@ def auth_session(request):
 # ========================================
 # Category ViewSet
 # ========================================
-class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
+class CategoryViewSet(PublicCacheMixin, viewsets.ReadOnlyModelViewSet):
     """Departments, with the warehouse's own list and the marketplace's as two scopes.
 
     ``?scope=marketplace`` is what the storefront composer and the ad filter bar
@@ -396,7 +413,7 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
 # ========================================
 # Product ViewSet
 # ========================================
-class ProductViewSet(viewsets.ReadOnlyModelViewSet):
+class ProductViewSet(PublicCacheMixin, viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.AllowAny]
     queryset = Product.objects.filter(status='published').select_related('category', 'subcategory')
     filter_backends = [DjangoFilterBackend, ResilientProductSearchFilter, OrderingFilter]
