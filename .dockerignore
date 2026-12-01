@@ -1,0 +1,17 @@
+# Keep the backend image small and deterministic: the build context is the
+# repository root, but the image needs only garinkood/.
+.git
+.github
+.agents
+.agents-tmp
+graphify-out
+docs
+frontend
+venv
+.venv
+node_modules
+**/__pycache__
+*.pyc
+garinkood/db.sqlite3
+garinkood/media
+garinkood/staticfiles
