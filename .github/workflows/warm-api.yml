@@ -1,0 +1,28 @@
+# Keep the Vercel serverless API warm and visible.
+#
+# A cold function on a slow mobile link is how the first visitor after an idle
+# stretch gets "زمان اتصال به سرور به پایان رسید" while the response is still
+# being prepared. A request every 10 minutes keeps one instance warm and
+# doubles as an uptime probe: if /api/home/ stops answering 200, this run goes
+# red on the repo's Actions page.
+name: warm-api
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe the production API
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://garinkood.ir/api/home/ || true)
+            echo "probe $i -> $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "API did not answer 200" >&2
+          exit 1

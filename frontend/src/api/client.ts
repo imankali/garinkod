@@ -14,7 +14,10 @@ const API_BASE_URL = '/api';
 
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  // 30s, not 15s: on mobile data the first request after a deploy can include
+  // a serverless cold start plus a slow radio link. 15s declared the shop
+  // empty while the response was still on its way.
+  timeout: 30000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

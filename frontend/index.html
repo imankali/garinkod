@@ -132,12 +132,21 @@
         var loader = document.getElementById('root-loader');
         var root = document.getElementById('root');
         var settled = false;
+        var hadLoadError = false;
 
         function hideLoader() {
           if (settled) return;
           settled = true;
           document.documentElement.classList.add('loaded');
         }
+
+        // A resource that failed to load (script, chunk, css, image). Slow but
+        // working connections produce none of these — a reload there would
+        // throw away real progress, so only failures make a reload worthwhile.
+        window.addEventListener('error', function (event) {
+          var t = event && event.target;
+          if (t && t !== window && t.tagName) hadLoadError = true;
+        }, true);
 
         // React mounted (StrictMode may mount twice) — the page is real now.
         if (window.MutationObserver && root) {
@@ -146,25 +155,29 @@
           }).observe(root, { childList: true });
         }
 
-        // Watchdog: if nothing has mounted, the network is dropping chunks.
-        // Offer a retry instead of a blank page. One automatic reload (guarded
-        // by sessionStorage so a dead connection cannot loop), then a manual one.
+        // Watchdog: if nothing has mounted, offer help instead of a blank
+        // page. The card is non-destructive — a slow download that finishes
+        // later still hides it (see the observer above). Only an actual load
+        // failure earns one automatic reload, guarded by sessionStorage so a
+        // dead connection cannot loop.
         setTimeout(function () {
           if (settled || (root && root.childElementCount > 0)) return;
           loader.setAttribute('aria-label', 'اتصال برقرار نشد');
           loader.innerHTML =
             '<div class="loader-card">' +
             '<h1>اتصال اینترنت برقرار نشد</h1>' +
-            '<p>فروشگاه گرین کود بارگیری نشد؛ احتمالاً اینترنت موبایل لحظه‌ای قطع شده است. دوباره تلاش کنید.</p>' +
+            '<p>فروشگاه گرین کود بارگیری نشد؛ احتمالاً اینترنت موبایل لحظه‌ای قطع شده است. دوباره تلاش کنید — اگر اینترنت ضعیف است، صبر کنید؛ بارگیری ممکن است همین حالا تمام شود.</p>' +
             '<button type="button" onclick="location.reload()">تلاش دوباره</button>' +
             '</div>';
-          try {
-            if (!sessionStorage.getItem('gk-boot-retry')) {
-              sessionStorage.setItem('gk-boot-retry', '1');
-              setTimeout(function () { if (!settled) location.reload(); }, 4000);
-            }
-          } catch (e) { /* storage blocked — the button is enough */ }
-        }, 10000);
+          if (hadLoadError) {
+            try {
+              if (!sessionStorage.getItem('gk-boot-retry')) {
+                sessionStorage.setItem('gk-boot-retry', '1');
+                setTimeout(function () { if (!settled && root && root.childElementCount === 0) location.reload(); }, 5000);
+              }
+            } catch (e) { /* storage blocked — the button is enough */ }
+          }
+        }, 12000);
       })();
     </script>
     <noscript>
