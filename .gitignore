@@ -345,3 +345,7 @@ graphify-out/
 # agent tooling state
 .claude/
 /skills/
+.neon
+.pi/
+
+.vercel
