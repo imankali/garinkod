@@ -107,6 +107,18 @@
          in the tree, still announced, and still the thing a screen reader lands on
          after the page it describes is long gone. */
       .loaded #root-loader { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+      /* Boot watchdog: a mobile network that loses a JS chunk never mounts
+         React. The loader must not hide on window.load — that was the white
+         screen: the spinner went away and #root was empty. Instead the spinner
+         is traded for a retry card while the document is still visibly alive. */
+      .loader-card { max-width: 22rem; margin: 1rem; padding: 2rem 1.5rem; text-align: center; background: #ffffff; border-radius: 1.5rem; box-shadow: 0 10px 30px rgba(21, 128, 61, 0.12); font-family: Vazirmatn, system-ui, sans-serif; }
+      html.dark .loader-card { background: #064e3b; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+      .loader-card h1 { margin: 0 0 0.5rem; font-size: 1.05rem; font-weight: 700; color: #14532d; }
+      html.dark .loader-card h1 { color: #ecfdf5; }
+      .loader-card p { margin: 0 0 1.25rem; font-size: 0.82rem; line-height: 1.9; color: #475569; }
+      html.dark .loader-card p { color: #a7f3d0; }
+      .loader-card button { min-height: 44px; padding: 0.65rem 1.75rem; border: 0; border-radius: 0.75rem; background: #15803d; color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+      .loader-card button:hover { background: #166534; }
     </style>
   </head>
 
@@ -114,10 +126,46 @@
     <div id="root-loader" role="status" aria-live="polite" aria-label="در حال بارگذاری"><div class="loader-spinner"></div></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <noscript><style>#root-loader { display: none; }</style></noscript>
     <script>
-      window.addEventListener('load', function() {
-        setTimeout(function() { document.documentElement.classList.add('loaded'); }, 100);
-      });
+      (function () {
+        var loader = document.getElementById('root-loader');
+        var root = document.getElementById('root');
+        var settled = false;
+
+        function hideLoader() {
+          if (settled) return;
+          settled = true;
+          document.documentElement.classList.add('loaded');
+        }
+
+        // React mounted (StrictMode may mount twice) — the page is real now.
+        if (window.MutationObserver && root) {
+          new MutationObserver(function () {
+            if (root.childElementCount > 0) hideLoader();
+          }).observe(root, { childList: true });
+        }
+
+        // Watchdog: if nothing has mounted, the network is dropping chunks.
+        // Offer a retry instead of a blank page. One automatic reload (guarded
+        // by sessionStorage so a dead connection cannot loop), then a manual one.
+        setTimeout(function () {
+          if (settled || (root && root.childElementCount > 0)) return;
+          loader.setAttribute('aria-label', 'اتصال برقرار نشد');
+          loader.innerHTML =
+            '<div class="loader-card">' +
+            '<h1>اتصال اینترنت برقرار نشد</h1>' +
+            '<p>فروشگاه گرین کود بارگیری نشد؛ احتمالاً اینترنت موبایل لحظه‌ای قطع شده است. دوباره تلاش کنید.</p>' +
+            '<button type="button" onclick="location.reload()">تلاش دوباره</button>' +
+            '</div>';
+          try {
+            if (!sessionStorage.getItem('gk-boot-retry')) {
+              sessionStorage.setItem('gk-boot-retry', '1');
+              setTimeout(function () { if (!settled) location.reload(); }, 4000);
+            }
+          } catch (e) { /* storage blocked — the button is enough */ }
+        }, 10000);
+      })();
     </script>
     <noscript>
       <div style="padding: 2rem; text-align: center; font-family: Vazirmatn, sans-serif;">
