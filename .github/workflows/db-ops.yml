@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "migrate | smoke | all"
+        description: "migrate | smoke | seed | all"
         default: "all"
         required: true
 
@@ -40,6 +40,38 @@ jobs:
         run: |
           cd garinkood
           python manage.py shell -c "from django.db import connection; c = connection.cursor(); c.execute('select 1'); print('SELECT 1 ->', c.fetchone())"
+      - name: Seed demo data (catalogue, marketplace, content)
+        if: inputs.action == 'seed' || inputs.action == 'all'
+        run: |
+          cd garinkood
+          python manage.py migrate --noinput
+          python manage.py seed_locations
+          python manage.py seed_site_content
+          python manage.py seed_agri_inputs
+          python manage.py seed_test_catalog
+          python manage.py seed_demo_marketplace
+          python manage.py seed_test_community
+          python manage.py seed_faq_page
+          python manage.py seed_legal_pages
+      - name: Verify - home payload rail counts (the shop must not be empty)
+        if: inputs.action == 'seed' || inputs.action == 'all'
+        run: |
+          cd garinkood
+          python manage.py runserver 127.0.0.1:8000 &
+          sleep 10
+          curl -sf -H "X-Forwarded-Proto: https" http://127.0.0.1:8000/api/home/ -o /tmp/home.json -w "GET /api/home/ -> %{http_code}\n"
+          python - <<'EOF'
+          import json
+          d = json.load(open('/tmp/home.json'))
+          def n(v):
+              if isinstance(v, dict):
+                  return {k: n(x) for k, x in v.items()}
+              return len(v) if isinstance(v, list) else v
+          print('products rails:', n(d.get('products', {})))
+          print('listings rails:', n(d.get('listings', {})))
+          print('categories:', len(d.get('categories', [])), '| storefronts:', len(d.get('storefronts', [])), '| articles:', len(d.get('articles', [])), '| stories:', len(d.get('stories', [])))
+          EOF
+          kill %1
       - name: Smoke - start app and GET /api/home/ through the proxy path
         if: inputs.action == 'smoke' || inputs.action == 'all'
         run: |
