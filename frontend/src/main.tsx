@@ -83,6 +83,22 @@ class ErrorBoundary extends (await import("react")).Component<
     console.error("React Error Boundary caught:", error, errorInfo);
     if (sentryDsn) Sentry.captureException(error, { extra: { componentStack: errorInfo.componentStack } });
 
+    // A lazy chunk that failed to download (flaky mobile networks drop these;
+    // there are 42 lazy() call sites and none of them retry). The card below
+    // is a dead end for a request that failed in transit, so give the load
+    // exactly one more chance — guarded by sessionStorage so a genuinely
+    // broken build cannot reload forever.
+    const isChunkLoadError = error instanceof Error && /dynamically imported module|Importing a module script failed/i.test(error.message);
+    if (isChunkLoadError) {
+      try {
+        if (!sessionStorage.getItem('gk-chunk-retry')) {
+          sessionStorage.setItem('gk-chunk-retry', '1');
+          window.setTimeout(() => window.location.reload(), 800);
+          return;
+        }
+      } catch { /* storage blocked — fall through to the card */ }
+    }
+
     if (crashReported) return;
     crashReported = true;
     // The same endpoint the «اینجا خطا داد» button uses, so a screen that dies on
