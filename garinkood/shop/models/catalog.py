@@ -410,7 +410,11 @@ class SeedDetail(models.Model):
     product = models.OneToOneField(Product, on_delete=models.CASCADE, related_name='seed_detail', verbose_name="محصول")
     crop_type = models.CharField(max_length=100, verbose_name="نوع گیاه")
     variety = models.CharField(max_length=100, verbose_name="رقم")
-    weight = models.CharField(max_length=20, verbose_name="وزن")
+    # 60, not 20: the demo catalogue carries display strings like
+    # «ارتفاع ۱۲۰-۱۵۰ سانتی‌متر» and PostgreSQL enforces max_length where
+    # SQLite silently truncates nothing — the seed died on Postgres with
+    # DataError: value too long for type character varying(20).
+    weight = models.CharField(max_length=60, verbose_name="وزن")
 
     class Meta:
         verbose_name = "مشخصات بذر"
@@ -424,7 +428,8 @@ class EquipmentDetail(models.Model):
     product = models.OneToOneField(Product, on_delete=models.CASCADE, related_name='equipment_detail', verbose_name="محصول")
     tool_type = models.CharField(max_length=100, verbose_name="نوع ابزار")
     material = models.CharField(max_length=100, verbose_name="جنس")
-    weight = models.CharField(max_length=20, verbose_name="وزن")
+    # Same as SeedDetail.weight: display text grew past 20 (see the note there).
+    weight = models.CharField(max_length=60, verbose_name="وزن")
 
     class Meta:
         verbose_name = "مشخصات ابزار"
