@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "installCommand": "python -m pip install --break-system-packages -r requirements.txt",
+  "buildCommand": "python manage.py migrate --noinput && python manage.py collectstatic --noinput",
+  "builds": [
+    {
+      "src": "api/index.py",
+      "use": "@vercel/python",
+      "config": {
+        "maxDuration": 60,
+        "includeFiles": "staticfiles/**"
+      }
+    }
+  ],
+  "routes": [{ "src": "/(.*)", "dest": "/api/index.py" }]
+}
