@@ -1,0 +1,49 @@
+# Auto-deploy the Django API to Vercel on every push ("کوبالت" pipeline,
+# the backend twin of deploy-pages.yml). Runs migrate + collectstatic in the
+# Vercel build and promotes the result to the production alias
+# garinkod-api.vercel.app, which garinkood.ir's /api proxy targets.
+name: deploy-api
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "garinkood/**"
+      - ".github/workflows/deploy-api.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Deploy to production
+        working-directory: garinkood
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+
+      - name: Smoke the production API
+        run: |
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://garinkod-api.vercel.app/api/home/ || true)
+            echo "try $i: /api/home/ -> $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "API did not return 200 after deploy" >&2
+          exit 1
