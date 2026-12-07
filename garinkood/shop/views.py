@@ -14,7 +14,7 @@ from rest_framework.response import Response
 
 
 def home(_request):
-    return HttpResponseRedirect(settings.FRONTEND_URL)
+    return HttpResponseRedirect(getattr(settings, 'FRONTEND_URL', '/'))
 
 
 @api_view(['POST'])
@@ -22,7 +22,14 @@ def home(_request):
 def user_logout(request):
     if request.user.is_authenticated:
         Token.objects.filter(user=request.user).delete()
-    logout(request)
+    logout(getattr(request, '_request', request))
     response = Response({'message': 'خروج با موفقیت انجام شد'})
-    response.delete_cookie(settings.AUTH_COOKIE_NAME, path='/', samesite=settings.AUTH_COOKIE_SAMESITE)
+    response.delete_cookie(
+        getattr(settings, 'AUTH_COOKIE_NAME', 'auth_token'),
+        path='/',
+        domain=getattr(settings, 'AUTH_COOKIE_DOMAIN', None),
+        secure=getattr(settings, 'AUTH_COOKIE_SECURE', False),
+        httponly=getattr(settings, 'AUTH_COOKIE_HTTPONLY', False),
+        samesite=getattr(settings, 'AUTH_COOKIE_SAMESITE', 'Lax'),
+    )
     return response

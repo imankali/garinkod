@@ -27,6 +27,8 @@ class JsonFormatter(logging.Formatter):
                 payload[key] = value
             except (TypeError, ValueError):
                 payload[key] = str(value)
-        if record.exc_info:
+        if record.exc_info and record.exc_info[0] is not None:
             payload["exception"] = self.formatException(record.exc_info)
-        return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        if getattr(record, "stack_info", None):
+            payload["stack_info"] = self.formatStack(record.stack_info)
+        return json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=str)
