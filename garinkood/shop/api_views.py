@@ -746,7 +746,7 @@ class CommentViewSet(viewsets.ModelViewSet):
                 visitor_key=self._visitor_key(request), value=direction,
             )
         mine = votes.first()
-        my_value = mine.value if mine else (None if existing is None else direction)
+        my_value = mine.value if mine else None
         # Recompute both tallies from the rows.
         ups = CommentVote.objects.filter(comment=comment, value=1).count()
         downs = CommentVote.objects.filter(comment=comment, value=-1).count()
