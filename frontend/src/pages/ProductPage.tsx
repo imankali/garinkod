@@ -724,7 +724,7 @@ export default function ProductPage() {
                   <div
                     ref={guidesRail.ref}
                     {...guidesRail.handlers}
-                    className="rail-scroll mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 touch-pan-x"
+                    className="rail-scroll mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3"
                     role="region"
                     aria-label="راهنماهای کشت مرتبط، قابل پیمایش افقی"
                   >
@@ -794,7 +794,7 @@ export default function ProductPage() {
         <div
           ref={similarRail.ref}
           {...similarRail.handlers}
-          className="rail-scroll mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 touch-pan-x"
+          className="rail-scroll mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3"
           role="region"
           aria-label="محصولات مشابه، قابل پیمایش افقی"
         >

@@ -381,7 +381,7 @@ export default function Storefronts() {
           <ul
             ref={featuredRail.ref}
             {...featuredRail.handlers}
-            className="rail-scroll mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 touch-pan-x"
+            className="rail-scroll mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3"
           >
             {featured.map((item) => (
               <li key={item.id} className="w-64 shrink-0 snap-start sm:w-72">

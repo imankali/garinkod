@@ -200,7 +200,7 @@ export default function ListingRail({
           onTouchEnd={() => {
             window.setTimeout(() => { touchPause.current = false; }, 2500);
           }}
-          className="rail-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 touch-pan-x"
+          className="rail-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2"
           role="region"
           aria-label={`کارت‌های دسته ${title}`}
         >

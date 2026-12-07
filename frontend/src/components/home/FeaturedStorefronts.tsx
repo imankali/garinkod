@@ -211,7 +211,7 @@ export default function FeaturedStorefronts() {
           onTouchEnd={() => {
             window.setTimeout(() => { touchPause.current = false; }, 2500);
           }}
-          className="rail-scroll flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 touch-pan-x"
+          className="rail-scroll flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2"
           role="region"
           aria-label="غرفه‌های منتخب، قابل پیمایش افقی"
         >

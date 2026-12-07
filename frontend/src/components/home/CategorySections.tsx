@@ -301,7 +301,7 @@ function CategorySection({
             id={`${headingId}-grid`}
             role="group"
             aria-label={`محصولات ${category.name}`}
-            className={`rail-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 transition-opacity touch-pan-x ${
+            className={`rail-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 transition-opacity ${
               isFetching ? "opacity-70" : ""
             }`}
           >
