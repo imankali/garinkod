@@ -10,6 +10,7 @@ is a valid answer and is never padded with placeholder claims.
 
 from django.db.models import Count, F, Q
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
@@ -29,6 +30,7 @@ from .serializers import (
 from .throttling import FeedbackRateThrottle, SearchRateThrottle
 
 
+@documented_api
 class HeroSlideViewSet(viewsets.ViewSet):
     """Active home-page hero slides, in display order — read-only, public."""
 
@@ -306,6 +308,7 @@ def newsletter_unsubscribe(request):
 # ========================================
 # Legal documents
 # ========================================
+@extend_schema(operation_id='legal_list')
 @documented_api
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
@@ -323,6 +326,7 @@ def legal_index(request):
     return Response(data)
 
 
+@extend_schema(operation_id='legal_retrieve')
 @documented_api
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])

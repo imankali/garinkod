@@ -40,6 +40,7 @@ from .models import (
 )
 from .models.catalog import PRODUCT_ATTRIBUTE_TEMPLATE
 from .permissions import IsModerator
+from .schema import documented_api
 from .serializers import (
     CategorySerializer, ProductPackageSerializer, SiteArticleSerializer,
     SubCategorySerializer, TagSerializer,
@@ -733,6 +734,7 @@ class HeroSlideWorkViewSet(viewsets.ModelViewSet):
         audit(self.request.user, action_name, target, summary)
 
 
+@documented_api
 class StudioOptionsView(viewsets.ViewSet):
     """Everything the two forms need to offer valid choices in one request."""
 

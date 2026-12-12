@@ -60,6 +60,10 @@ class ExportOrderViewSet(viewsets.ModelViewSet):
         # perf lockdown: the kernel order travels along for free, and papers
         # are prefetched in display order once per request - never one query
         # per document.
+        # swagger_fake_view: schema generation runs with an AnonymousUser, which
+        # the row-scoping filter below cannot be built against.
+        if getattr(self, 'swagger_fake_view', False):
+            return ExportOrder.objects.none()
         queryset = ExportOrder.objects.select_related("order").prefetch_related(
             Prefetch(
                 "documents",

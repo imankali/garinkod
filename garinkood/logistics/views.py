@@ -39,6 +39,10 @@ class ShipmentViewSet(viewsets.ReadOnlyModelViewSet):
         # perf lockdown: order travels along for free, and the timeline is
         # prefetched in its display order (newest first) once per request -
         # neither list nor detail may issue a query per event.
+        # swagger_fake_view: schema generation runs with an AnonymousUser, which
+        # the row-scoping filter below cannot be built against.
+        if getattr(self, 'swagger_fake_view', False):
+            return Shipment.objects.none()
         queryset = Shipment.objects.select_related("order").prefetch_related(
             Prefetch(
                 "events",

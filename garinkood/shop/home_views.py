@@ -23,6 +23,7 @@ from rest_framework.response import Response
 from . import api_views, content_views, marketplace_views
 from .filters import ProductFilter
 from .listing_filters import apply_listing_filters
+from .schema import documented_api
 
 # Matches the rails' `page_size` and the marketplace rows on the home page.
 RAIL_SIZE = 10
@@ -56,6 +57,7 @@ def _product_rail(view, ordering, filters=None):
     return {'count': ordered.count(), 'results': view.get_serializer(rows, many=True).data}
 
 
+@documented_api
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def home_payload(request):

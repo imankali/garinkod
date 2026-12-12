@@ -6,9 +6,9 @@
 # Install with: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
 
 # Core web framework and REST API
-Django==5.2.17
+Django==5.2.20
 # https://www.django-rest-framework.org/
-djangorestframework==3.17.2
+djangorestframework==3.18.2
 # Filtering used by the public catalogue and marketplace endpoints
 django-filter==25.2
 # Same-origin/CORS handling for the frontend proxy
@@ -35,7 +35,7 @@ requests==2.33.0
 
 # Media uploads and static assets
 # Validates/resizes product, comment, visual-search and storefront images.
-Pillow==12.3.0
+Pillow==13.0.0
 # Production static-file serving; the brotli extra enables compressed responses.
 whitenoise[brotli]==6.12.0
 # Optional S3-compatible media backend; local development remains filesystem based.

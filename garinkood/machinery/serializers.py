@@ -13,7 +13,7 @@ from shop.models import Product
 from .models import Implement, Tractor
 
 
-class ProductSummarySerializer(serializers.ModelSerializer):
+class MachineryProductSummarySerializer(serializers.ModelSerializer):
     """Minimal, stable subset of shop.Product that the machinery UI needs."""
 
     image_url = serializers.SerializerMethodField()
@@ -39,7 +39,7 @@ class ProductSummarySerializer(serializers.ModelSerializer):
 
 
 class TractorSerializer(serializers.ModelSerializer):
-    product = ProductSummarySerializer(read_only=True)
+    product = MachineryProductSummarySerializer(read_only=True)
     condition_label = serializers.SerializerMethodField()
 
     class Meta:
@@ -56,7 +56,7 @@ class TractorSerializer(serializers.ModelSerializer):
 
 
 class ImplementSerializer(serializers.ModelSerializer):
-    product = ProductSummarySerializer(read_only=True)
+    product = MachineryProductSummarySerializer(read_only=True)
     implement_type_label = serializers.CharField(source="get_implement_type_display", read_only=True)
 
     class Meta:

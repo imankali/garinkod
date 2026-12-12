@@ -610,7 +610,7 @@ class CartItemSerializer(serializers.ModelSerializer):
         # were offered, not a percentage they have to apply themselves.
         return (obj.base_unit_price - obj.unit_price) * obj.quantity
 
-    def get_next_tier(self, obj):
+    def get_next_tier(self, obj) -> dict | None:
         tier = obj.next_price_tier
         return PriceTierSerializer(tier).data if tier else None
 
@@ -2500,6 +2500,13 @@ class NewsletterSubscribeSerializer(serializers.ModelSerializer):
         model = NewsletterSubscriber
         fields = ['id', 'email', 'mobile', 'topics', 'source', 'is_active', 'subscribed_at']
         read_only_fields = ['id', 'is_active', 'subscribed_at']
+        # DRF 3.18 turns conditional UniqueConstraints on the model into
+        # UniqueTogetherValidators that mark every constrained field required —
+        # which would break "email OR mobile" (either may be absent). The model
+        # constraints still protect integrity at the database level, and the
+        # custom ``validate``/``create`` below handle re-subscription, so DRF's
+        # generated uniqueness validators are intentionally left out.
+        validators = []
 
     def validate_mobile(self, value):
         # An empty field means "no SMS channel", not a malformed number.

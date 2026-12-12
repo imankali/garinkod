@@ -357,10 +357,15 @@ SPECTACULAR_SETTINGS = {
     "SERVE_AUTHENTICATION": ["rest_framework.authentication.SessionAuthentication"],
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
     "SCHEMA_PATH_PREFIX": r"/api",
-    # Several resources call their choice field `status`; give the shipment
-    # lifecycle a stable client-facing component name instead of a hash.
+    # Several resources call their choice field `status`; give each lifecycle a
+    # stable client-facing component name instead of a hash.
     "ENUM_NAME_OVERRIDES": {
         "ShipmentStatusEnum": "shop.models.Shipment.STATUS_CHOICES",
+        # The logistics tracking projection and its event rows share one choice
+        # set; without this they collide with each other (and with any other
+        # `status` field) and get hash-named.
+        "ShipmentEventStatusEnum": "logistics.models.Shipment.STATUS_CHOICES",
+        "ProductStatusEnum": "shop.models.Product.STATUS_CHOICES",
         # Articles and geography both name their choice field ``kind``.
         "ArticleKindEnum": "shop.models.SiteArticle.KIND_CHOICES",
         "LocationKindEnum": "shop.models.Location.KIND_CHOICES",
