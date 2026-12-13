@@ -10,7 +10,17 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from . import legal
-from .models import Category, Product, Service, SiteArticle, SitePage, Storefront, SubCategory, Tag
+from .models import (
+    Category,
+    MarketplaceListing,
+    Product,
+    Service,
+    SiteArticle,
+    SitePage,
+    Storefront,
+    SubCategory,
+    Tag,
+)
 
 # Only approved, top-level reviews that carry a score are quotable; a question
 # without a rating must not inflate the published aggregate.
@@ -113,6 +123,18 @@ def sitemap_xml(_request):
             (
                 _absolute(f"/storefronts/{storefront.slug}"),
                 storefront.updated_at.date().isoformat(),
+                "weekly",
+            )
+        )
+
+    # Published marketplace listings are canonical, indexable addresses of
+    # their own (/listing/<slug>). Only approved rows are listed; a draft,
+    # pending or rejected listing has no public page to crawl.
+    for listing in MarketplaceListing.objects.filter(status="published").only("slug", "updated_at"):
+        entries.append(
+            (
+                _absolute(f"/listing/{listing.slug}"),
+                listing.updated_at.date().isoformat(),
                 "weekly",
             )
         )
