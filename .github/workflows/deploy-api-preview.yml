@@ -1,0 +1,83 @@
+# Preview deploy of the Django API to Vercel — branches only, never production.
+#
+# Why this exists: the production job (deploy-api.yml) runs `vercel deploy --prod`
+# on every master push. This job builds the static bundle explicitly, uploads it,
+# and deploys a PREVIEW (no --prod) so /admin/login/ and /static/ can be verified
+# before anything is promoted.
+#
+# Notes:
+# - vercel.json declares `builds`; Vercel then ignores project-level build settings,
+#   so the static bundle must be produced here, before `vercel deploy`.
+# - `migrate` is intentionally NOT run anywhere in this job. Schema changes are an
+#   explicit operator step.
+name: deploy-api-preview
+
+on:
+  push:
+    branches:
+      - "arena/**"
+    paths:
+      - "garinkood/**"
+      - ".github/workflows/deploy-api-preview.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: garinkood
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Collect static files (no migrate)
+        run: |
+          python manage.py collectstatic --noinput
+          test -f staticfiles/staticfiles.json
+          echo "static files: $(find staticfiles -type f | wc -l)"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Deploy preview (never --prod)
+        id: deploy
+        run: |
+          url=$(vercel deploy --yes --token="$VERCEL_TOKEN" | tail -n 1)
+          echo "preview_url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url"
+
+      - name: Smoke the preview (admin page and static asset)
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.preview_url }}
+        run: |
+          set -euo pipefail
+          for path in /admin/login/ /static/admin/css/base.css; do
+            code=$(vercel curl "$path" --deployment "$PREVIEW_URL" --token="$VERCEL_TOKEN" \
+              -- -s -o /dev/null -w '%{http_code}' || echo 000)
+            echo "$path -> $code"
+            test "$code" = "200"
+          done
