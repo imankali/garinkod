@@ -70,24 +70,29 @@ jobs:
           echo "preview_url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview: $url"
 
-      - name: Smoke the preview (admin page and static asset)
+      - name: Smoke the preview (diagnostic - status and redirect target only)
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs.preview_url }}
           BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           set -uo pipefail
-          # Previews are behind Vercel SSO; anonymous requests get the Vercel login
-          # page. The project's automation bypass secret lets this job reach the app.
           if [ -z "$BYPASS" ]; then
-            echo "::error::Secret VERCEL_AUTOMATION_BYPASS_SECRET is not set; cannot smoke a protected preview." >&2
+            echo "::error::Secret VERCEL_AUTOMATION_BYPASS_SECRET is not visible to this run." >&2
             exit 1
           fi
+          echo "secret present: yes (length ${#BYPASS}, value not printed)"
           fail=0
           for path in /admin/login/ /static/admin/css/base.css; do
-            code=$(vercel curl "$path" --deployment "$PREVIEW_URL" --token="$VERCEL_TOKEN" \
-              --protection-bypass "$BYPASS" \
-              -- -s -o /dev/null -w '%{http_code}' || echo 000)
-            echo "$path -> $code"
+            # Vercel's documented bypass header; the secret is never echoed.
+            line=$(curl -sS -o /dev/null --max-redirs 0 \
+              -H "x-vercel-protection-bypass: $BYPASS" \
+              -H "x-vercel-set-bypass-cookie: true" \
+              -w '%{http_code} %{redirect_url}' "$PREVIEW_URL$path" || echo "000 curl-error")
+            code=${line%% *}
+            target=${line#* }
+            # Print only scheme+host+path of any redirect; drop query strings.
+            target=$(printf '%s' "$target" | sed -E 's/\?.*$//')
+            echo "$path -> HTTP $code redirect_target=${target:-none}"
             [ "$code" = "200" ] || fail=1
           done
           exit $fail
