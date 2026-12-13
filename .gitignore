@@ -361,3 +361,5 @@ graphify-out/
 /pr.json
 /queue.json
 /garinkood/login2.json
+/gc_*.json
+/garinkood/queue.json
