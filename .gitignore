@@ -349,3 +349,15 @@ graphify-out/
 .pi/
 
 .vercel
+
+# Captured API/session responses can contain personal data; never commit them.
+/gc_msg.json
+/gc_msgs.json
+/inbox.json
+/login.json
+/login2.json
+/login_x.json
+/myinbox.json
+/pr.json
+/queue.json
+/garinkood/login2.json
