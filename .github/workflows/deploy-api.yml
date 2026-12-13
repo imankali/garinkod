@@ -1,6 +1,7 @@
 # Auto-deploy the Django API to Vercel on every push ("کوبالت" pipeline,
-# the backend twin of deploy-pages.yml). Runs migrate + collectstatic in the
-# Vercel build and promotes the result to the production alias
+# the backend twin of deploy-pages.yml). Runs collectstatic in the Vercel
+# build only. It does NOT run migrate: schema changes are an explicit operator
+# step via db-ops.yml (workflow_dispatch). Promotes the result to the production alias
 # garinkod-api.vercel.app, which garinkood.ir's /api proxy targets.
 name: deploy-api
 
