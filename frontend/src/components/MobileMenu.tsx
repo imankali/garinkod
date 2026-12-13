@@ -96,6 +96,8 @@ export default function MobileMenu({
     item.id === 'messages' ? unread : item.id === 'wishlist' ? wishlistCount : 0;
 
   // Close automatically when the route changes, so a tap always feels final.
+  // `onClose` and `open` are intentionally excluded: the effect is keyed to the
+  // route alone, and re-reading them would not change the outcome.
   useEffect(() => {
     if (open) onClose();
     // eslint-disable-next-line react-hooks/exhaustive-deps

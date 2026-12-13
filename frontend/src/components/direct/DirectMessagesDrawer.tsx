@@ -103,6 +103,9 @@ export default function DirectMessagesDrawer() {
     return () => {
       cancelled = true;
     };
+    // `loadList` is intentionally omitted: it reads the same storefront/thread
+    // state, so keying on it would re-run this fetch on every render of the
+    // drawer instead of only when the target changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, storefrontSlug, conversationId]);
 
@@ -130,6 +133,9 @@ export default function DirectMessagesDrawer() {
     return () => {
       cancelled = true;
     };
+    // `openServiceConversation` and `loadList` are intentionally omitted: the
+    // effect keys on the drawer/service/thread state, and including the
+    // callbacks would re-open the conversation on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, serviceChannel, conversationId]);
 

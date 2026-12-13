@@ -162,6 +162,9 @@ export default function Storefronts() {
 
   useEffect(() => {
     if (debouncedSearch !== filters.search) setFilter('search', debouncedSearch);
+    // `filters` is intentionally excluded: this effect exists to push the
+    // debounced value into the URL-backed filter, and re-reading `filters`
+    // would make it fight the filter store it is writing to.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 

@@ -18,6 +18,30 @@ import {
   Tag,
   Flame,
 } from 'lucide-react';
+
+/**
+ * Browser speech-recognition constructor. Not in lib.dom for every target, so
+ * the two known spellings are declared explicitly instead of reaching for
+ * `window as any`.
+ */
+interface SpeechRecognitionCtor {
+  new (): {
+    lang: string;
+    start: () => void;
+    onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
+    onerror: (() => void) | null;
+    onend: (() => void) | null;
+  };
+}
+
+interface SpeechRecognitionResultEvent {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+}
+
+type SpeechWindow = Window & {
+  SpeechRecognition?: SpeechRecognitionCtor;
+  webkitSpeechRecognition?: SpeechRecognitionCtor;
+};
 import EmptyState from "./ui/EmptyState";
 import { categories } from "../data/shopData";
 import { productsApi } from "../api/services";
@@ -240,15 +264,19 @@ export default function SearchBar({ variant = "desktop", onSelectProduct }: Sear
     setIsListening(true);
     openSuggestions();
 
-    if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
+    const speechWindow = window as SpeechWindow;
+    if ("webkitSpeechRecognition" in speechWindow || "SpeechRecognition" in speechWindow) {
       try {
-        const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-        const recognition = new SpeechRecognition();
+        const SpeechRecognitionCtor = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+        if (!SpeechRecognitionCtor) return;
+        const recognition = new SpeechRecognitionCtor();
         recognition.lang = locale === 'fa' ? 'fa-IR' : locale === 'ar' ? 'ar-SA' : 'en-US';
-        recognition.onresult = (event: any) => {
-          const transcript = event.results[0][0].transcript;
-          setQuery(transcript);
-          setIsListening(false);
+        recognition.onresult = (event: SpeechRecognitionResultEvent) => {
+          const first = event.results[0]?.[0]?.transcript;
+          if (first) {
+            setQuery(first);
+            setIsListening(false);
+          }
         };
         recognition.onerror = () => setIsListening(false);
         recognition.onend = () => setIsListening(false);
