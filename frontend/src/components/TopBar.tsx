@@ -18,7 +18,7 @@ const messages = [
 // ========================================
 // TopBar Component
 // ========================================
-export default function TopBar(_props: { isDark?: boolean; onToggleDark?: () => void }) {
+export default function TopBar() {
   const phoneNumber = import.meta.env.VITE_PHONE_NUMBER?.trim();
 
   return (

@@ -129,7 +129,10 @@ export default function DesktopNav() {
         )}
 
         {groups.map((section) => (
-          <li key={section.id} className="relative">
+          /* A wide panel is absolutely centred on the nav row. That needs the
+             nav, not this <li>, as its containing block, so a wide <li> gives up
+             its box (`contents`); the button still sits in the same flex row. */
+          <li key={section.id} className={section.items.length >= 3 ? "contents" : "relative"}>
             <NavGroup
               section={section}
               pathname={pathname}
@@ -228,9 +231,12 @@ function NavGroup({
             className={cn(
               'z-50 overflow-hidden overflow-y-auto overscroll-contain rounded-2xl border border-emerald-100 bg-white p-1.5 shadow-2xl shadow-emerald-900/10 dark:border-emerald-800 dark:bg-emerald-950',
               section.items.length >= 3
-                ? // Fixed strip centred under the header row — always inside
-                  // the viewport, whichever end of the RTL row opened it.
-                  'fixed inset-x-0 mx-auto w-[min(40rem,calc(100vw-2rem))] max-h-[70dvh] top-[var(--header-height,76px)]'
+                ? // Wide strip centred under the nav row — always inside the
+                  // viewport, whichever end of the RTL row opened it. It is
+                  // absolutely positioned, not fixed: the nav itself scrolls
+                  // away now, and a fixed panel was placed with
+                  // --header-height, which no longer includes this row.
+                  'absolute inset-x-0 top-full mx-auto w-[min(40rem,calc(100vw-2rem))] max-h-[70dvh]'
                 : 'absolute start-0 top-[calc(100%+2px)] w-72 max-h-[70dvh]',
             )}
           >
